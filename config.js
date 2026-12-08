@@ -60,21 +60,23 @@ window.SLP_CONFIG = {
     ],
     sizes: ['XS', 'S', 'M', 'L', 'XL', '2XL'],
     styles: [
-      { id: 'single',  name: 'Single bloom',  img: 'assets/bloom-single.jpg',  note: 'One hand-painted bloom, placed where you like.' },
-      { id: 'cluster', name: 'Cluster',       img: 'assets/bloom-cluster.jpg', note: 'A small grouping of blooms.' },
-      { id: 'full',    name: 'Full bloom',    img: 'assets/bloom-full.jpg',    note: 'A large, full-coverage bloom design.' }
+      { id: 'single',  name: 'Single bloom',  img: 'assets/bloom-single.jpg',  note: 'One hand-painted bloom. Placement is up to the artist unless you say otherwise in the notes below.' },
+      { id: 'cluster', name: 'Cluster',       img: 'assets/bloom-cluster.jpg', note: 'A grouping of blooms.' },
+      { id: 'full',    name: 'Full bloom',    img: 'assets/bloom-full.jpg',    note: 'A wrap-around bloom design that circles the entire shirt.' }
     ],
     // Shown on the request form. Chest = body chest the size is made for, in inches (Target men's size chart).
     details: [
       'Goodfellow & Co men’s Every Wear tee: 100% cotton, crew neck, short sleeves, standard men’s fit'
     ],
+    // Add each size's body length in inches (flat, collar seam to hem) in the length: '' spots below to show a length column.
+    // While every length is blank, the column and its note stay hidden.
     sizeChart: [
-      { size: 'XS',  chest: '34–35' },
-      { size: 'S',   chest: '36–37' },
-      { size: 'M',   chest: '38–40' },
-      { size: 'L',   chest: '42–44' },
-      { size: 'XL',  chest: '46–48' },
-      { size: '2XL', chest: '50–52' }
+      { size: 'XS', chest: '34–35', length: '' },
+      { size: 'S', chest: '36–37', length: '' },
+      { size: 'M', chest: '38–40', length: '' },
+      { size: 'L', chest: '42–44', length: '' },
+      { size: 'XL', chest: '46–48', length: '' },
+      { size: '2XL', chest: '50–52', length: '' }
     ],
     sizeNote: ''
   }

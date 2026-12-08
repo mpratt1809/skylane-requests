@@ -31,16 +31,18 @@
       <!-- tee builder -->
       <section class="form-card" id="tee-card" style="display:none">
         <h2>build your tee</h2>
-        <div class="field"><span class="lab">bloom style</span><div class="choice" id="tee-style"></div><div class="hint">Each bloom is hand-painted by Sky, so no two tees are exactly alike.</div></div>
+        <div class="field"><span class="lab">bloom style</span><div class="choice" id="tee-style"></div><div class="hint">The photos above are examples of each style. Yours may come out a little differently.</div></div>
         <div class="field"><span class="lab">first-choice color</span><div class="swatches" id="tee-color"></div></div>
         <div class="field"><span class="lab">backup color <span class="muted small">(in case your first choice is out of stock)</span></span><div class="swatches" id="tee-color2"></div>
           <div class="hint">Colors depend on what’s in stock. Sky will reach out if neither is available.</div></div>
         <label class="check" for="tee-crop" style="margin-bottom:14px"><input type="checkbox" id="tee-crop" checked/><span><b>Crop it by hand</b><small>Sky crops the tee by hand, so it will not have a hem. Untick for a regular full-length, hemmed tee.</small></span></label>
         <div class="field" style="max-width:220px"><label for="tee-size">size</label><select id="tee-size"></select>
           <div class="hint">One tee per request — need another? Send a second request.</div></div>
-        <details class="sizing" open><summary>shirt details &amp; sizing</summary>
+        <div class="field" id="tee-note-wrap"><label for="tee-note">notes / comments <span class="muted small">(optional)</span></label><textarea id="tee-note" maxlength="1500" placeholder="Anything to clarify, like where you’d like the bloom placed, who it’s for, or colors for the bloom."></textarea></div>
+        <details class="sizing"><summary>shirt details &amp; sizing</summary>
           <ul id="tee-details"></ul>
-          <table class="sizechart"><thead><tr><th>size</th><th>chest (in)</th></tr></thead><tbody id="tee-chart"></tbody></table>
+          <table class="sizechart"><thead id="tee-chart-head"></thead><tbody id="tee-chart"></tbody></table>
+          <p class="small muted" id="tee-lennote" style="margin-top:8px"></p>
         </details>
       </section>
 
@@ -151,7 +153,10 @@ function syncColor2() {
 document.querySelectorAll('input[name=tcolor]').forEach(r => r.addEventListener('change', syncColor2)); syncColor2();
 $('tee-size').innerHTML = tee.sizes.map(x => `<option>${esc(x)}</option>`).join('');
 $('tee-details').innerHTML = tee.details.map(x => `<li>${esc(x)}</li>`).join('');
-$('tee-chart').innerHTML = tee.sizeChart.map(x => `<tr><td><b>${esc(x.size)}</b></td><td>${esc(x.chest)}</td></tr>`).join('');
+const hasLen = tee.sizeChart.some(x => x.length);
+$('tee-chart-head').innerHTML = `<tr><th>size</th><th>chest (in)</th>${hasLen ? '<th>length (in)*</th>' : ''}</tr>`;
+$('tee-chart').innerHTML = tee.sizeChart.map(x => `<tr><td><b>${esc(x.size)}</b></td><td>${esc(x.chest)}</td>${hasLen ? `<td>${esc(x.length || '—')}</td>` : ''}</tr>`).join('');
+$('tee-lennote').textContent = hasLen ? '* Length does not apply if you selected “Crop it by hand”. Sky crops each tee, so the finished length varies.' : '';
 
 let photos = [];
 const val = id => $(id).value.trim();
@@ -227,7 +232,7 @@ $('form').addEventListener('submit', async e => {
     req.tee = { style: sid, style_name: st.name, color, size, cropped };
     if (color2 && color2 !== color) req.tee.color2 = color2;
     req.size = size; req.colors = req.tee.color2 ? `${color} (backup: ${color2})` : color;
-    req.desc = `Bloom tee (Goodfellow Every Wear, 100% cotton) — ${st.name}, ${color}${req.tee.color2 ? `, backup ${color2}` : ', no backup color'}, size ${size}` + (cropped ? ', cropped by hand (no hem)' : ', not cropped (regular hemmed tee)');
+    req.desc = `Bloom tee (Goodfellow Every Wear, 100% cotton) — ${st.name}, ${color}${req.tee.color2 ? `, backup ${color2}` : ', no backup color'}, size ${size}` + (cropped ? ', cropped by hand (no hem)' : ', not cropped (regular hemmed tee)') + ($('tee-note').value.trim() ? '\nNotes: ' + $('tee-note').value.trim() : '');
   } else {
     req.desc = val('desc'); if (val('size')) req.size = val('size'); if (val('colors')) req.colors = val('colors'); if (val('budget')) req.budget = val('budget');
   }
