@@ -298,6 +298,8 @@ $('form').addEventListener('submit', async e => {
     req.tee = { style: t0.st.id, style_name: t0.st.name, color: t0.color, size: t0.size, cropped: t0.cropped };
     if (two(t0)) req.tee.color2 = two(t0);
     req.tee_count = n;
+    const hexOf = nm => (tee.colors.find(c => c.name === nm) || {}).hex || '';
+    req.tees_json = JSON.stringify(items.map(t => ({ s: t.st.name, c: t.color, h: hexOf(t.color), c2: two(t), h2: two(t) ? hexOf(two(t)) : '', z: t.size, x: !!t.cropped, n: t.note || '' })));
     req.size = [...new Set(items.map(t => t.size))].join(', ').slice(0, 80);
     req.colors = items.map(t => t.color + (two(t) ? ` (backup: ${two(t)})` : '')).join('; ').slice(0, 120);
     req.desc = n === 1

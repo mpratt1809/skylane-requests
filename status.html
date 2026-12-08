@@ -57,6 +57,34 @@ function readyText(r, f, q) {
   if (r.fulfillment === 'digital') return `<b>Your files are ready!</b> Sky is sending them to your email.${bal}`;
   return `<b>Your piece is ready!</b> Sky will be in touch to set up your delivery.${bal}`;
 }
+
+const dot = hex => hex ? `<i class="rdot" style="background:${esc(hex)}"></i>` : '';
+function teesOf(r) {
+  if (r.tees_json) { try { const a = JSON.parse(r.tees_json); if (Array.isArray(a) && a.length) return a; } catch (e) {} }
+  if (r.tee && (Number(r.tee_count) || 1) === 1) { const m = /\nNotes: ([\s\S]*)$/.exec(r.desc || ''); return [{ s: r.tee.style_name, c: r.tee.color, h: '', c2: r.tee.color2 || '', h2: '', z: r.tee.size, x: r.tee.cropped !== false, n: m ? m[1] : '' }]; }
+  return null;
+}
+function receipt(r, f, q) {
+  const tags = [r.tag_ig && 'Instagram @' + r.tag_ig, r.tag_tt && 'TikTok @' + r.tag_tt].filter(Boolean).join(' · ');
+  let items = '';
+  const tees = r.kind === 'clothing' ? teesOf(r) : null;
+  if (tees) items = tees.map(t => `<div class="it"><span class="q">1×</span><div><b>${esc(t.s)} tee</b><div class="s">${dot(t.h)}${esc(t.c)}${t.c2 ? ' · backup ' + esc(t.c2) : ' · no backup'} · size ${esc(t.z)}</div><div class="s">${t.x ? 'Hand-cropped, no hem' : 'Full length, hemmed'}</div>${t.n ? `<div class="nt">“${esc(t.n)}”</div>` : ''}</div></div>`).join('');
+  else if (r.kind === 'clothing') items = `<div class="it"><span class="q">${Number(r.tee_count) || 1}×</span><div><b>Bloom tee${(Number(r.tee_count) || 1) > 1 ? 's' : ''}</b><div class="s" style="white-space:pre-wrap">${esc(r.desc)}</div></div></div>`;
+  else {
+    const bits = [r.size && 'size ' + r.size, r.colors && 'colors: ' + r.colors, r.budget && 'budget ' + r.budget, r.due && 'needed by ' + fmtDay(r.due)].filter(Boolean);
+    items = `<div class="it"><span class="q">1×</span><div><b>${esc(KIND[r.kind] || r.kind)}</b><div class="s" style="white-space:pre-wrap;color:var(--navy)">${esc(r.desc)}</div>${bits.length ? `<div class="s">${esc(bits.join(' · '))}</div>` : ''}${Number(r.photo_count) ? `<div class="s">${Number(r.photo_count)} reference photo${Number(r.photo_count) > 1 ? 's' : ''} sent</div>` : ''}</div></div>`;
+  }
+  if (r.video) items += `<div class="it"><span class="q">+</span><div><b>Process video</b><div class="s">${tags ? 'Tagging ' + esc(tags) : 'No tag'}</div></div></div>`;
+  let money_ = '';
+  if (q) money_ = `<div class="dash"></div><div class="ln"><span>Price</span><span>${money(q.price)}</span></div>${q.video ? `<div class="ln"><span>Process video</span><span>${money(q.video)}</span></div>` : ''}${q.ship ? `<div class="ln"><span>${r.fulfillment === 'dropoff' ? 'Artist delivery' : 'Shipping'}</span><span>${money(q.ship)}</span></div>` : ''}<div class="ln"><span>Sales tax (${Number(r.quote_rate) || 0}%)</span><span>${money(q.tax)}</span></div>
+    <div class="dash"></div><div class="tot"><span>Total</span><span>${money(q.total)}</span></div>
+    <div class="ln sub" style="margin-top:8px"><span>${q.full ? 'Due to get started (paid in full)' : 'Deposit to get started (' + (Number(r.quote_pct) || 0) + '%)'}</span><b>${money(q.due)}</b></div>${q.balance > 0 ? `<div class="ln sub"><span>Balance, ${f.when}</span><span>${money(q.balance)}</span></div>` : ''}${r.quote_due ? `<div class="ln sub"><span>Target date</span><span>${esc(fmtDay(r.quote_due))}</span></div>` : ''}`;
+  else money_ = `<div class="dash"></div><div class="small muted">Your quote will show up here once Sky has priced it.</div>`;
+  const a = [r.addr_street, [r.addr_city, r.addr_state].filter(Boolean).join(', ') + ' ' + (r.addr_zip || '')].map(x => esc(String(x).trim())).filter(Boolean).join(', ');
+  const wl = r.fulfillment === 'digital' ? 'Delivery:' : r.fulfillment === 'dropoff' ? 'Artist delivery to:' : 'Shipping to:';
+  const where = r.fulfillment === 'digital' ? 'Digital files sent to your email' : a;
+  return `<div class="rcpt"><h2 class="d">your order</h2><div class="dash"></div>${items}${money_}<div class="dash"></div><div class="where"><b>${wl}</b> ${where}</div></div>`;
+}
 function render(r) {
   const f = FUL[r.fulfillment] || FUL.digital, hasQ = r.quote_price != null;
   const q = hasQ ? quoteOf(r) : null;
@@ -67,30 +95,12 @@ function render(r) {
   } else {
     h += track(r);
     if (r.status === 'new') h += `<div class="soft"><b>We’ve got it.</b> Sky is reviewing your request and will email you a quote within ${esc(C.replyWindow)}.</div>`;
-    if (hasQ) {
-      h += `<div class="est" style="margin:1rem 0"><div class="line"><span>Price</span><b>${money(q.price)}</b></div>${q.video ? `<div class="line"><span>Process video</span><b>${money(q.video)}</b></div>` : ''}${q.ship ? `<div class="line"><span>${r.fulfillment === 'dropoff' ? 'Artist delivery' : 'Shipping'}</span><b>${money(q.ship)}</b></div>` : ''}
-        <div class="line"><span>Sales tax (${Number(r.quote_rate) || 0}%)</span><b>${money(q.tax)}</b></div><div class="line big"><span>Total</span><b>${money(q.total)}</b></div>
-        <div class="line" style="margin-top:6px"><span>${q.full ? 'Due to get started (paid in full)' : 'Deposit to get started (' + (Number(r.quote_pct) || 0) + '%)'}</span><b>${money(q.due)}</b></div>
-        ${q.balance > 0 ? `<div class="line"><span>Balance, ${f.when}</span><b>${money(q.balance)}</b></div>` : ''}
-        ${r.quote_due ? `<div class="note">Target date: ${esc(fmtDay(r.quote_due))}</div>` : ''}</div>`;
-      if (r.quote_note) h += `<div class="soft" style="margin-bottom:1rem"><b>A note from Sky</b><p style="margin:.4rem 0 0;white-space:pre-wrap">${esc(r.quote_note)}</p></div>`;
-    }
-    if (r.status === 'quoted') h += payBox(r, q);
     if (r.status === 'deposit_paid') h += `<div class="soft"><b>${q && q.full ? 'Payment received — thank you!' : 'Deposit received — thank you!'}</b> Your piece is in Sky’s queue. We’ll email you when she starts and when it’s ready.${q && q.balance > 0 ? ` The balance is due ${f.when}.` : ''}</div>`;
     if (r.status === 'in_progress' || r.status === 'converted') h += `<div class="soft"><b>Sky is working on your piece.</b> We’ll email you the moment it’s ready${r.quote_due ? ` — her target date is ${esc(fmtDay(r.quote_due))}` : ''}.</div>`;
     if (r.status === 'ready') h += `<div class="soft">${readyText(r, f, q)}</div>`;
     if (r.status === 'done') h += `<div class="soft"><b>All done — thank you for supporting byskylane!</b></div>`;
   }
-  const addr = r.fulfillment !== 'digital' ? [r.addr_street, [r.addr_city, r.addr_state].filter(Boolean).join(', '), r.addr_zip].filter(Boolean).join('<br>') : '';
-  const tags = [r.tag_ig && 'Instagram @' + r.tag_ig, r.tag_tt && 'TikTok @' + r.tag_tt].filter(Boolean).join(' · ');
-  h += `<div class="label">your request</div><div class="form-card"><div class="kv">
-    <b>type</b><span>${esc(KIND[r.kind] || r.kind)}</span>
-    <b>details</b><span style="white-space:pre-wrap">${esc(r.desc)}</span>
-    ${r.size && !r.tee ? `<b>size</b><span>${esc(r.size)}</span>` : ''}${r.colors && !r.tee ? `<b>colors</b><span>${esc(r.colors)}</span>` : ''}
-    <b>delivery</b><span>${esc(f.label)}</span>${addr ? `<b>address</b><span>${esc(r.addr_street)}<br>${esc([r.addr_city, r.addr_state].filter(Boolean).join(', '))} ${esc(r.addr_zip || '')}</span>` : ''}
-    ${r.due ? `<b>needed by</b><span>${esc(fmtDay(r.due))}</span>` : ''}${r.budget ? `<b>budget</b><span>${esc(r.budget)}</span>` : ''}
-    ${r.video ? `<b>process video</b><span>Yes${tags ? ' — tag ' + esc(tags) : ' — no tag'}</span>` : ''}
-    <b>photos</b><span>${Number(r.photo_count) || 0} attached</span></div></div>
+  h += receipt(r, f, q) + (r.status !== 'declined' && r.quote_note && hasQ ? `<div class="soft" style="margin-bottom:1rem"><b>A note from Sky</b><p style="margin:.4rem 0 0;white-space:pre-wrap">${esc(r.quote_note)}</p></div>` : '') + (r.status === 'quoted' ? payBox(r, q) : '') + `
     <p class="small muted">Need to change something? Email <a href="mailto:${esc(C.email)}">${esc(C.email)}</a> with your code <b>${esc(r.ref)}</b>.</p>`;
   $('main').innerHTML = h;
   const cl = $('claim'); if (cl) cl.onclick = async () => { cl.disabled = true; try { await Store.claim(r.id, $('cm').value); toast('Thanks — Sky will look for it'); } catch (e) { cl.disabled = false; toast('Couldn’t send that — please email Sky instead'); } };

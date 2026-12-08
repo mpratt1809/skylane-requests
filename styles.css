@@ -206,3 +206,18 @@ footer a { color: var(--cream); }
 .linkbtn { background: none; border: 0; padding: 0; font: inherit; font-size: 13px; font-weight: 700; color: var(--slate); text-decoration: underline; cursor: pointer; }
 .addtee { width: 100%; font: inherit; font-weight: 800; font-size: 14px; color: var(--navy); background: #fff; border: 2px dashed var(--navy); border-radius: 14px; padding: 12px; cursor: pointer; }
 .addtee:disabled { opacity: .5; cursor: not-allowed; }
+
+/* ── order receipt (status page) ── */
+.rcpt { background: #fff; border: 2px solid var(--navy); border-radius: 22px; padding: 1.3rem 1.2rem; margin: 1rem 0 1.1rem; }
+.rcpt h2 { font-size: 17px; }
+.rcpt .dash { border-top: 2px dashed var(--line); margin: .9rem 0; }
+.rcpt .it { display: flex; gap: 12px; align-items: flex-start; padding: 6px 0; }
+.rcpt .it .q { font-family: var(--display); font-size: 15px; width: 28px; flex: none; }
+.rcpt .it b { font-size: 15px; }
+.rcpt .it .s { font-size: 13px; color: var(--slate); margin-top: 2px; }
+.rcpt .it .nt { background: var(--sand); border-radius: 10px; padding: 7px 10px; font-size: 13px; margin-top: 6px; white-space: pre-wrap; }
+.rcpt .ln { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; padding: 2px 0; }
+.rcpt .ln.sub { color: var(--slate); }
+.rcpt .tot { display: flex; justify-content: space-between; font-family: var(--display); text-transform: uppercase; font-size: 20px; }
+.rcpt .rdot { display: inline-block; width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--navy); vertical-align: -2px; margin-right: 5px; }
+.rcpt .where { font-size: 13px; }
