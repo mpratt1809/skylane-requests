@@ -221,3 +221,5 @@ footer a { color: var(--cream); }
 .rcpt .tot { display: flex; justify-content: space-between; font-family: var(--display); text-transform: uppercase; font-size: 20px; }
 .rcpt .rdot { display: inline-block; width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--navy); vertical-align: -2px; margin-right: 5px; }
 .rcpt .where { font-size: 13px; }
+
+.endcta { text-align: center; margin: 1.6rem 0 .4rem; }
