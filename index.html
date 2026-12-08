@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>byskylane — custom orders</title>
+<meta name="description" content="Request a custom print, painting, or hand-painted bloom tee from byskylane. No payment to ask — Sky sends a quote first."/>
+<link rel="icon" type="image/png" href="assets/favicon.png"/>
+<link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+<div class="wrap">
+  <div id="top"></div>
+
+  <section class="hero">
+    <img class="eye" src="assets/eye-silver.png" alt=""/>
+    <img class="word" src="assets/wordmark-cream.png" alt="byskylane"/>
+    <div class="tag">custom pieces · made to order</div>
+    <p>Tell Sky what you have in mind. You'll get a quote first — nothing is charged until you say yes.</p>
+    <div class="btns">
+      <a class="btn light" href="request.html">start a request</a>
+      <a class="btn ghost-light" href="#how">how it works</a>
+    </div>
+  </section>
+
+  <div class="label">what would you like?</div>
+  <div class="grid">
+    <a class="card" href="request.html?type=print"><div class="num">01</div><h3>Custom print</h3><p class="muted small">A print made to your size and colors. Local drop-off, shipped, or a digital file.</p></a>
+    <a class="card" href="request.html?type=painting"><div class="num">02</div><h3>Custom painting</h3><p class="muted small">An original piece — a portrait, a pet, a memory, a color story. Sky quotes it after seeing your references.</p></a>
+    <a class="card dark" href="request.html?type=clothing"><div class="num" style="color:var(--silver)">03</div><h3>Cropped bloom tee</h3><p class="muted small">Pick your color, size and bloom style: single, cluster, or full. Price shown up front.</p></a>
+    <a class="card" href="request.html?type=other"><div class="num">04</div><h3>Something else</h3><p class="muted small">Stickers, coasters, wall art, a different garment — describe it and Sky will tell you what's possible.</p></a>
+  </div>
+
+  <div class="label" id="how">how it works</div>
+  <ol class="steps">
+    <li><h3>Send a request</h3><p class="muted small">Describe the piece, add reference photos, and choose how you'd like to receive it. Asking is free.</p></li>
+    <li><h3>Get a quote</h3><p class="muted small">Sky replies within <span data-fill="replyWindow"></span> with a price, shipping if needed, and a target date.</p></li>
+    <li><h3>Send the deposit</h3><p class="muted small"><span data-fill="depositPct"></span>% of the price by Venmo or Zelle holds your spot. Your private link shows how.</p></li>
+    <li><h3>Receive your piece</h3><p class="muted small">Pay the balance plus sales tax at delivery, and enjoy it.</p></li>
+  </ol>
+
+  <div class="label">pricing &amp; deposits</div>
+  <div class="soft">
+    <p><b>Deposit:</b> <span data-fill="depositPct"></span>% of the price, due after you accept your quote. It goes toward materials and reserves Sky's time for your piece.</p>
+    <p><b>Balance:</b> the rest of the price, plus Texas sales tax (<span data-fill="taxRate"></span>%) on the price and any shipping, due when you receive it.</p>
+    <p style="margin-bottom:0"><b>Payment:</b> Venmo or Zelle. Your private request link shows the QR codes and what to put in the memo.</p>
+  </div>
+
+  <div class="label">getting it to you</div>
+  <div class="grid">
+    <div class="card"><h3>Local drop-off</h3><p class="muted small">Sky delivers in the Austin area and will confirm your address is in range.</p></div>
+    <div class="card"><h3>Shipping</h3><p class="muted small">Mailed to you. Tees ship at a flat rate; prints and paintings are quoted by size and weight.</p></div>
+    <div class="card"><h3>Digital</h3><p class="muted small">For digital files, delivered by email. Nothing to hand over.</p></div>
+  </div>
+
+  <div class="label" id="faq">questions</div>
+  <details><summary>Does sending a request cost anything?</summary><p>No. A request is just a conversation starter. You're only charged if you accept your quote and send the deposit.</p></details>
+  <details><summary>What if I don't like the quote?</summary><p>Then nothing happens — there's no obligation. Sky can adjust the idea, size, or budget with you by email.</p></details>
+  <details><summary>How do I check on my request?</summary><p>When you submit, you'll get a private link to your request page. Keep it — it shows your quote, how to pay, and where things stand.</p></details>
+  <details><summary>What photos should I upload?</summary><p>Anything that shows what you're picturing: a pet, a color palette, a photo of the person, an inspiration piece. You can add up to 4 photos.</p></details>
+  <details><summary>Can I change my request after sending it?</summary><p>Yes — email <span data-fill="email"></span> with your request code and what you'd like to change.</p></details>
+
+  <div id="foot"></div>
+</div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+  SLP.chrome('home');
+  document.querySelectorAll('[data-fill]').forEach(el => { el.textContent = SLP.C[el.dataset.fill] ?? ''; });
+</script>
+</body>
+</html>

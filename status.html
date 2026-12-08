@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="robots" content="noindex"/>
+<title>byskylane — your request</title>
+<link rel="icon" type="image/png" href="assets/favicon.png"/>
+<link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+<div class="wrap">
+  <div id="top"></div>
+  <div class="narrow" id="main"><p class="muted">Loading your request…</p></div>
+  <div id="foot"></div>
+</div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+const { C, $, esc, money, calc, FUL, KIND, Store, toast } = SLP;
+SLP.chrome('status');
+const id = new URLSearchParams(location.search).get('id');
+const STEPS = ['received', 'quote', 'deposit', 'in the works'];
+const fmt = ms => new Date(ms).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+const fmtDay = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) : '';
+
+function stepIndex(r) {
+  if (r.status === 'quoted') return 2;
+  if (r.status === 'deposit_paid' || r.status === 'converted') return 3;
+  if (r.status === 'done') return 4;
+  return 1;
+}
+function track(r) {
+  const n = stepIndex(r);
+  return `<div class="track">${STEPS.map((s, i) => `<div class="${i < n ? 'done' : i === n ? 'now' : ''}">${s}</div>`).join('')}</div>`;
+}
+function payBox(r, q) {
+  const handles = [C.venmo && `Venmo <b>${esc(C.venmo)}</b>`, C.zelle && `Zelle <b>${esc(C.zelle)}</b>`].filter(Boolean).join(' &nbsp;·&nbsp; ');
+  return `<div class="form-card"><h2>send your deposit</h2>
+    <p>Send <b>${money(q.deposit)}</b> by Venmo or Zelle and put <b>${esc(r.ref)}</b> in the memo.</p>
+    ${handles ? `<p>${handles}</p>` : ''}
+    <div class="qrs"><div class="q"><img src="assets/qr-venmo.svg" alt="Venmo QR code"/><b>Venmo</b></div><div class="q"><img src="assets/qr-zelle.svg" alt="Zelle QR code"/><b>Zelle</b></div></div>
+    ${r.claimed_at ? `<div class="soft"><b>Thanks!</b> You told us you sent the deposit by ${esc(r.claimed_method || '')}. Sky will confirm it shortly.</div>` : `
+    <div class="row" style="align-items:end"><div class="field" style="margin:0"><label for="cm">I paid with</label><select id="cm"><option>Venmo</option><option>Zelle</option></select></div>
+    <button class="btn primary" id="claim" type="button">I sent my deposit</button></div>
+    <p class="small muted" style="margin-top:8px">This just lets Sky know to look for it — your order is confirmed once she sees the payment.</p>`}</div>`;
+}
+function render(r) {
+  const f = FUL[r.fulfillment] || FUL.digital, hasQ = r.quote_price != null;
+  let q = null; if (hasQ) q = calc(r.quote_price, r.quote_pct, r.quote_rate, r.quote_ship);
+  let h = `<span class="pill ${r.status === 'declined' ? 'amber' : 'green'}">${esc(r.ref)}</span>
+    <h1 style="margin:.6rem 0 0">your request</h1><p class="muted small">Sent ${fmt(r.created_ms)} · keep this page’s link private — it’s how you check in.</p>`;
+  if (r.status === 'declined') {
+    h += `<div class="soft" style="margin-top:1rem"><b>Sky wasn’t able to take this one on.</b>${r.quote_note ? `<p style="margin-top:.5rem">${esc(r.quote_note)}</p>` : ''}<p style="margin:.5rem 0 0">Questions? Email <a href="mailto:${esc(C.email)}">${esc(C.email)}</a>.</p></div>`;
+  } else {
+    h += track(r);
+    if (r.status === 'new') {
+      h += `<div class="soft"><b>We’ve got it.</b> Sky is reviewing your request and will email you a quote within ${esc(C.replyWindow)}. Refresh this page any time.</div>`;
+      if (r.est) { const e = r.est; h += `<div class="est" style="margin-top:1rem"><div class="line"><span>Estimated price</span><b>${money(e.price)}</b></div>${e.ship ? `<div class="line"><span>Flat shipping</span><b>${money(e.ship)}</b></div>` : ''}<div class="line"><span>Sales tax (${Number(e.rate) || 0}%)</span><b>${money(e.tax)}</b></div><div class="line big"><span>Estimated total</span><b>${money(e.total)}</b></div><div class="note">Sky confirms your final quote before you pay anything.</div></div>`; }
+    }
+    if (hasQ) {
+      h += `<div class="est" style="margin:1rem 0"><div class="line"><span>Price</span><b>${money(q.price)}</b></div>${q.ship ? `<div class="line"><span>Shipping</span><b>${money(q.ship)}</b></div>` : ''}
+        <div class="line"><span>Sales tax (${Number(r.quote_rate) || 0}%)</span><b>${money(q.tax)}</b></div><div class="line big"><span>Total</span><b>${money(q.total)}</b></div>
+        <div class="line" style="margin-top:6px"><span>Deposit (${Number(r.quote_pct) || 0}%)</span><b>${money(q.deposit)}</b></div>
+        <div class="line"><span>Balance, ${f.when}</span><b>${money(q.balance)}</b></div>
+        ${r.quote_due ? `<div class="note">Target date: ${esc(fmtDay(r.quote_due))}</div>` : ''}</div>`;
+      if (r.quote_note) h += `<div class="soft" style="margin-bottom:1rem"><b>A note from Sky</b><p style="margin:.4rem 0 0;white-space:pre-wrap">${esc(r.quote_note)}</p></div>`;
+    }
+    if (r.status === 'quoted') h += payBox(r, q);
+    if (r.status === 'deposit_paid' || r.status === 'converted') h += `<div class="soft"><b>Deposit received — thank you!</b> Your piece is in Sky’s queue${r.order_num ? ` (order ${esc(r.order_num)})` : ''}. The balance is due ${f.when}.</div>`;
+    if (r.status === 'done') h += `<div class="soft"><b>All done — thank you for supporting byskylane!</b></div>`;
+  }
+  const addr = r.fulfillment !== 'digital' ? [r.addr_street, [r.addr_city, r.addr_state].filter(Boolean).join(', '), r.addr_zip].filter(Boolean).join('<br>') : '';
+  h += `<div class="label">your request</div><div class="form-card"><div class="kv">
+    <b>type</b><span>${esc(KIND[r.kind] || r.kind)}</span>
+    <b>details</b><span style="white-space:pre-wrap">${esc(r.desc)}</span>
+    ${r.size && !r.tee ? `<b>size</b><span>${esc(r.size)}</span>` : ''}${r.colors && !r.tee ? `<b>colors</b><span>${esc(r.colors)}</span>` : ''}
+    <b>delivery</b><span>${esc(f.label)}</span>${addr ? `<b>address</b><span>${esc(r.addr_street)}<br>${esc([r.addr_city, r.addr_state].filter(Boolean).join(', '))} ${esc(r.addr_zip || '')}</span>` : ''}
+    ${r.due ? `<b>needed by</b><span>${esc(fmtDay(r.due))}</span>` : ''}${r.budget ? `<b>budget</b><span>${esc(r.budget)}</span>` : ''}
+    <b>photos</b><span>${Number(r.photo_count) || 0} attached</span></div></div>
+    <p class="small muted">Need to change something? Email <a href="mailto:${esc(C.email)}">${esc(C.email)}</a> with your code <b>${esc(r.ref)}</b>.</p>
+    <div style="margin-top:1rem"><button class="btn" id="refresh" type="button">refresh</button></div>`;
+  $('main').innerHTML = h;
+  const cl = $('claim'); if (cl) cl.onclick = async () => { cl.disabled = true; try { await Store.claim(r.id, $('cm').value); toast('Thanks — Sky will look for it'); load(); } catch (e) { cl.disabled = false; toast('Couldn’t send that — please email Sky instead'); } };
+  $('refresh').onclick = load;
+}
+async function load() {
+  if (!id) { $('main').innerHTML = '<h1>request not found</h1><p class="muted" style="margin:.7rem 0">Use the private link you were given when you sent your request.</p><a class="btn primary" href="request.html">start a request</a>'; return; }
+  try {
+    const r = await Store.get(id);
+    if (!r) { $('main').innerHTML = '<h1>request not found</h1><p class="muted" style="margin:.7rem 0">That link doesn’t match a request. Check it for typos, or email ' + esc(C.email) + '.</p>'; return; }
+    render(r);
+  } catch (e) { console.error(e); $('main').innerHTML = '<h1>couldn’t load</h1><p class="muted">Check your connection and refresh. If it keeps happening, email ' + esc(C.email) + '.</p>'; }
+}
+Store.init().then(load);
+</script>
+</body>
+</html>
