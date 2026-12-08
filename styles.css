@@ -145,3 +145,28 @@ footer a { color: var(--cream); }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); background: var(--navy); color: var(--cream); padding: 10px 20px; border-radius: 999px; font-weight: 700; font-size: 13px; opacity: 0; pointer-events: none; transition: .2s; z-index: 50; }
 .toast.show { opacity: 1; transform: translateX(-50%); }
 .est .line.big b { font-family: var(--body); font-weight: 700; }
+
+/* checkboxes, tagging, shirt details */
+.check { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.check:has(input:checked) { border-color: var(--navy); background: var(--sand); }
+.check input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--navy); flex: none; }
+.check span { font-size: 14px; }
+.check small { display: block; font-size: 12.5px; color: var(--slate); font-weight: 500; margin-top: 2px; }
+.check.mini { padding: 9px 12px; width: 130px; flex: none; align-items: center; }
+.check.mini span { font-weight: 700; }
+.tagrow { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 8px; }
+.tagrow .field { flex: 1; }
+.sizing { margin-top: 14px; background: var(--sand); border: 2px solid var(--line); border-radius: 14px; padding: 10px 14px; }
+.sizing summary { cursor: pointer; font-family: var(--display); text-transform: uppercase; font-size: 12px; letter-spacing: .04em; }
+.sizing ul { margin: 10px 0 10px 18px; font-size: 13.5px; }
+.sizing li { margin-bottom: 3px; }
+.sizechart { width: 100%; border-collapse: collapse; font-size: 13.5px; background: #fff; border-radius: 10px; overflow: hidden; }
+.sizechart th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--slate); padding: 7px 10px; background: #fff; border-bottom: 2px solid var(--line); }
+.sizechart td { padding: 7px 10px; border-bottom: 1px solid var(--line); }
+.sizechart tr:last-child td { border-bottom: 0; }
+
+/* six-step progress */
+.track.six div { font-size: 10px; letter-spacing: .03em; }
+.track.six { gap: 4px; }
+.tracknote { font-size: 13px; color: var(--slate); margin: -.6rem 0 1rem; }
+.btn.green { background: var(--green); color: #fff; border-color: var(--green); }

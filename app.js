@@ -6,16 +6,21 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const money = n => '$' + (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-  // Same math as the hub's Orders page (cents, shipping taxed with the price, deposit on price only)
-  function calc(price, pct, rate, ship) {
+  // Quote math (cents). Tax applies to price + process video + shipping.
+  // Orders at or under C.fullPayMax are paid in full up front; bigger ones use a deposit %.
+  const isFull = (price) => (Number(price) || 0) <= (C.fullPayMax || 500);
+  function calc(price, pct, rate, ship, video, full) {
     const priceC = Math.max(0, Math.round((Number(price) || 0) * 100));
+    const vidC = Math.max(0, Math.round((Number(video) || 0) * 100));
     const shipC = Math.max(0, Math.round((Number(ship) || 0) * 100));
+    const taxC = Math.round((priceC + vidC + shipC) * (Number(rate) || 0) / 100);
+    const totalC = priceC + vidC + shipC + taxC;
     const p = Math.min(100, Math.max(0, Number(pct) || 0));
-    const depC = Math.round(priceC * p / 100);
-    const taxC = Math.round((priceC + shipC) * (Number(rate) || 0) / 100);
-    const balC = priceC + shipC - depC + taxC;
-    return { price: priceC / 100, ship: shipC / 100, deposit: depC / 100, tax: taxC / 100, balance: balC / 100, total: (priceC + shipC + taxC) / 100 };
+    const dueC = full ? totalC : Math.round((priceC + vidC) * p / 100);   // what's due now (deposit = % of price + video)
+    return { price: priceC / 100, video: vidC / 100, ship: shipC / 100, tax: taxC / 100, total: totalC / 100, due: dueC / 100, balance: (totalC - dueC) / 100, full: !!full };
   }
+  // Rebuild the numbers for a saved quote
+  const quoteOf = r => calc(r.quote_price, r.quote_pct, r.quote_rate, r.quote_ship, r.quote_video, r.quote_full != null ? r.quote_full : isFull(r.quote_price));
 
   const FUL = {
     dropoff:  { label: 'Local drop-off', when: 'when Sky drops it off' },
@@ -86,22 +91,47 @@
       if (this.mode === 'offline') throw new Error('offline');
       const r = lsGet()[id]; return r ? { id, ...r } : null;
     },
+    // Live updates: calls cb(request|null) now and whenever Sky changes something
+    watch(id, cb, onErr) {
+      if (this.mode === 'cloud') {
+        const d = this.fs.doc(this.db, 'requests', id);
+        return this.fs.onSnapshot(d, snap => { if (!snap.exists()) return cb(null); const x = snap.data(); cb({ id, ...x, created_ms: x.created_at && x.created_at.toMillis ? x.created_at.toMillis() : Date.now() }); }, onErr);
+      }
+      const push = () => { const r = lsGet()[id]; cb(r ? { id, ...r } : null); };
+      push(); window.addEventListener('storage', push); const t = setInterval(push, 4000); return () => { clearInterval(t); window.removeEventListener('storage', push); };
+    },
     async claim(id, method) {
       await this.init();
       if (this.mode === 'cloud') {
         await this.fs.updateDoc(this.fs.doc(this.db, 'requests', id), { claimed_at: this.fs.serverTimestamp(), claimed_method: method }); return;
       }
-      const all = lsGet(); if (all[id]) { all[id].claimed_at = Date.now(); all[id].claimed_method = method; lsSet(all); }
+      const all = lsGet(); if (all[id]) { all[id].claimed_at = Date.now(); all[id].claimed_method = method; lsSet(all); } window.dispatchEvent(new Event('storage'));
     }
   };
 
-  // Optional email-me ping (no photos, no address)
+  // ── Email through EmailJS (free plan). Silent no-op until the three IDs are in config.js ──
+  const Mail = {
+    on() { const e = C.emailjs || {}; return !!(e.serviceId && e.templateId && e.publicKey); },
+    async send(p) {
+      if (!this.on() || !p.to) return false;
+      try {
+        const e = C.emailjs;
+        const r = await fetch('https://api.emailjs.com/api/v1.0/email/send', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ service_id: e.serviceId, template_id: e.templateId, user_id: e.publicKey, template_params: {
+            to_email: p.to, to_name: p.name || '', subject: p.subject, headline: p.headline, message: p.message, link: p.link || '', button_label: p.button || 'View my request', ref: p.ref || '' } }) });
+        return r.ok;
+      } catch (err) { console.warn('email failed', err); return false; }
+    }
+  };
+  // New request: confirmation to the customer (with their private link) + a heads-up to Sky
   async function notify(req, id) {
-    if (!C.notifyUrl) return;
-    try {
-      await fetch(C.notifyUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ subject: 'New byskylane request ' + req.ref, name: req.name, email: req.email, type: KIND[req.kind], delivery: FUL[req.fulfillment].label, description: req.desc, status_link: new URL('status.html?id=' + id, location.href).href }) });
-    } catch (e) { /* silent — the request itself already saved */ }
+    const link = new URL('status.html?id=' + id, location.href).href, first = (req.name || '').split(' ')[0] || 'there';
+    const jobs = [Mail.send({ to: req.email, name: req.name, ref: req.ref, link, button: 'View my request', subject: 'We got your request ' + req.ref + ' — byskylane',
+      headline: 'We got your request!',
+      message: 'Hi ' + first + ',\n\nThanks for your request (' + req.ref + '). Sky will review it and send your quote within ' + C.replyWindow + '. Nothing is charged until you say yes.\n\nThis is your private link. Keep it, and we’ll email you at every step, so you won’t need to keep checking:' })];
+    if (C.notifySky && C.skyEmail) jobs.push(Mail.send({ to: C.skyEmail, name: 'Sky', ref: req.ref, link: C.hubUrl || link, button: 'Open the request inbox', subject: 'New request ' + req.ref + ' from ' + req.name,
+      headline: 'New request ' + req.ref, message: req.name + ' sent a ' + (KIND[req.kind] || 'request') + ' (' + (FUL[req.fulfillment] || {}).label + (req.video ? ', wants a process video' : '') + ').\n\n' + String(req.desc || '').slice(0, 300) }));
+    await Promise.all(jobs);
   }
 
   // Shrink a photo so it fits comfortably in a database record
@@ -122,5 +152,5 @@
     });
   }
 
-  window.SLP = { C, $, esc, money, calc, FUL, KIND, toast, chrome, Store, notify, shrink, refCode };
+  window.SLP = { C, $, esc, money, calc, quoteOf, isFull, FUL, KIND, toast, chrome, Store, notify, Mail, shrink, refCode };
 })();

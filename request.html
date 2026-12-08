@@ -13,7 +13,7 @@
   <div class="narrow">
     <div id="preview-banner" class="banner" style="display:none">Preview mode — requests stay in this browser only. Connect Firebase in config.js to go live.</div>
     <h1>start a request</h1>
-    <p class="muted" style="margin:.6rem 0 1.4rem">Asking is free. Sky replies within <span id="rw"></span> with a quote — you only pay a deposit after you say yes.</p>
+    <p class="muted" style="margin:.6rem 0 1.4rem">Asking is free. Sky replies within <span id="rw"></span> with a quote — you only pay after you say yes.</p>
 
     <form id="form" novalidate autocomplete="on">
       <!-- 1 -->
@@ -34,7 +34,12 @@
         <div class="field"><span class="lab">bloom style</span><div class="choice" id="tee-style"></div></div>
         <div class="field"><span class="lab">color</span><div class="swatches" id="tee-color"></div></div>
         <div class="field" style="max-width:220px"><label for="tee-size">size</label><select id="tee-size"></select>
-          <div class="hint">Cropped fit. One tee per request — need another? Send a second request.</div></div>
+          <div class="hint">One tee per request — need another? Send a second request.</div></div>
+        <details class="sizing" open><summary>shirt details &amp; sizing</summary>
+          <ul id="tee-details"></ul>
+          <table class="sizechart"><thead><tr><th>size</th><th>US women’s</th><th>chest (flat, in)</th></tr></thead><tbody id="tee-chart"></tbody></table>
+          <p class="small muted" id="tee-sizenote" style="margin-top:8px"></p>
+        </details>
       </section>
 
       <!-- details -->
@@ -54,6 +59,18 @@
         <div class="row">
           <div class="field"><label for="due">needed by (optional)</label><input type="date" id="due"/></div>
           <div class="field" id="f-budget"><label for="budget">budget (optional)</label><input id="budget" maxlength="40" placeholder="e.g. around $150"/></div>
+        </div>
+      </section>
+
+      <!-- extras -->
+      <section class="form-card" id="extras-card" style="display:none">
+        <h2>extras <span style="text-transform:none;letter-spacing:0;font-family:var(--body);font-weight:500;font-size:13px">(optional)</span></h2>
+        <label class="check" for="video"><input type="checkbox" id="video"/><span><b>Film my piece being made — <span id="vfee"></span></b><small>Sky records a short video of your piece in the making. It may be posted to Sky’s social accounts.</small></span></label>
+        <div id="tag-wrap" style="display:none;margin-top:12px">
+          <span class="lab" style="display:block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--slate);margin-bottom:6px">want to be tagged?</span>
+          <div class="tagrow"><label class="check mini" for="tag-ig"><input type="checkbox" id="tag-ig"/><span>Instagram</span></label><div class="field" id="f-ig" style="margin:0"><input id="ig" maxlength="31" placeholder="@yourname" autocapitalize="none" autocomplete="off"/><div class="err">Use letters, numbers, . or _</div></div></div>
+          <div class="tagrow"><label class="check mini" for="tag-tt"><input type="checkbox" id="tag-tt"/><span>TikTok</span></label><div class="field" id="f-tt" style="margin:0"><input id="tt" maxlength="31" placeholder="@yourname" autocapitalize="none" autocomplete="off"/><div class="err">Use letters, numbers, . or _</div></div></div>
+          <div class="hint small muted" style="margin-top:6px">Leave both unchecked to stay unnamed in the post.</div>
         </div>
       </section>
 
@@ -89,13 +106,9 @@
         <div class="hp" aria-hidden="true"><label>Leave this empty<input id="website" tabindex="-1" autocomplete="off"/></label></div>
       </section>
 
-      <section id="est-wrap" style="display:none;margin-bottom:1.1rem">
-        <div class="est" id="est"></div>
-      </section>
-
       <div id="submit-wrap" style="display:none">
         <button class="btn primary" id="submit" type="submit" style="width:100%">send my request</button>
-        <p class="small muted" style="text-align:center;margin-top:.7rem">Nothing is charged by sending this. You'll get a private link to track your request.</p>
+        <p class="small muted" style="text-align:center;margin-top:.7rem">Nothing is charged by sending this. You’ll get your private link on screen and by email, plus an email at each step.</p>
       </div>
     </form>
 
@@ -104,7 +117,7 @@
       <span class="pill green">request sent</span>
       <h2 style="margin-top:.7rem">got it — thank you!</h2>
       <p>Your request code is <b id="d-ref"></b>. Sky will reply within <span id="d-rw"></span> with a quote.</p>
-      <p><b>Save your private link</b> — it's how you'll see your quote and pay the deposit:</p>
+      <p><b>This is your private link</b> — it shows your quote, how to pay, and where your piece is. We’ll also email it to you<span id="d-emailnote"></span>.</p>
       <div class="copybox" id="d-link"></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
         <button class="btn" id="d-copy" type="button">copy link</button>
@@ -119,16 +132,18 @@
 <script src="config.js"></script>
 <script src="app.js"></script>
 <script>
-const { C, $, esc, money, calc, FUL, KIND, Store, toast } = SLP;
+const { C, $, esc, FUL, KIND, Store, toast } = SLP;
 SLP.chrome('request');
-$('rw').textContent = C.replyWindow;
+$('rw').textContent = C.replyWindow; $('vfee').textContent = '+$' + Number(C.videoFee || 0);
 Store.init().then(() => { if (Store.mode !== 'cloud') $('preview-banner').style.display = 'block'; });
 
-const COLORS = { 'Black': '#111', 'Navy': '#182241', 'Forest green': '#2c5a40', 'Light blue': '#a9c7de', 'Purple': '#4a1f78', 'White': '#fff', 'Cream': '#fff5d9', 'Pink': '#e8a8c0', 'Red': '#b0412f' };
 const tee = C.tee;
-$('tee-style').innerHTML = tee.styles.map((s, i) => `<div><input type="radio" name="tstyle" id="ts-${s.id}" value="${s.id}" ${i === 0 ? 'checked' : ''}><label for="ts-${s.id}">${esc(s.name)}<small>${esc(s.note)}</small></label></div>`).join('');
-$('tee-color').innerHTML = tee.colors.map((c, i) => `<div><input type="radio" name="tcolor" id="tc-${i}" value="${esc(c)}" ${i === 0 ? 'checked' : ''}><label for="tc-${i}"><i style="background:${COLORS[c] || '#ccc'}"></i>${esc(c)}</label></div>`).join('');
-$('tee-size').innerHTML = tee.sizes.map(s => `<option>${esc(s)}</option>`).join('');
+$('tee-style').innerHTML = tee.styles.map((x, i) => `<div><input type="radio" name="tstyle" id="ts-${x.id}" value="${x.id}" ${i === 0 ? 'checked' : ''}><label for="ts-${x.id}">${esc(x.name)}<small>${esc(x.note)}</small></label></div>`).join('');
+$('tee-color').innerHTML = tee.colors.map((c, i) => `<div><input type="radio" name="tcolor" id="tc-${i}" value="${esc(c.name)}" ${i === 0 ? 'checked' : ''}><label for="tc-${i}"><i style="background:${esc(c.hex)}"></i>${esc(c.name)}</label></div>`).join('');
+$('tee-size').innerHTML = tee.sizes.map(x => `<option>${esc(x)}</option>`).join('');
+$('tee-details').innerHTML = tee.details.map(x => `<li>${esc(x)}</li>`).join('');
+$('tee-chart').innerHTML = tee.sizeChart.map(x => `<tr><td><b>${esc(x.size)}</b></td><td>${esc(x.us)}</td><td>${esc(x.chest)}</td></tr>`).join('');
+$('tee-sizenote').textContent = tee.sizeNote || '';
 
 let photos = [];
 const val = id => $(id).value.trim();
@@ -139,36 +154,22 @@ function show(id, on) { $(id).style.display = on ? '' : 'none'; }
 function kindChanged() {
   const k = kind(); if (!k) return;
   const isTee = k === 'clothing';
-  show('tee-card', isTee); show('details-card', true); show('ful-card', true); show('contact-card', true); show('submit-wrap', true);
+  show('tee-card', isTee); show('details-card', true); show('extras-card', true); show('ful-card', true); show('contact-card', true); show('submit-wrap', true);
   show('size-row', !isTee); show('f-budget', !isTee);
   $('desc-label').textContent = isTee ? 'anything else we should know? (optional)' : 'what do you have in mind?';
   $('desc').placeholder = isTee ? 'Placement ideas, colors of the bloom, who it’s for…' : 'Who or what is it for? Colors, mood, anything that matters to you.';
   // digital only makes sense for prints / other
   const digitalOk = k === 'print' || k === 'other';
   show('ful-digital-wrap', digitalOk); if (!digitalOk && ful() === 'digital') document.getElementById('f-digital').checked = false;
-  fulChanged(); estimate();
+  fulChanged();
 }
 function fulChanged() {
   const f = ful(); show('addr', f === 'dropoff' || f === 'shipping');
   $('street-label').textContent = f === 'shipping' ? 'ship-to street address' : 'drop-off street address';
-  estimate();
 }
-function teeEstimate() {
-  const f = ful(); const ship = f === 'shipping' ? tee.shipping : 0;
-  return { ...calc(tee.price, C.depositPct, C.taxRate, ship), rate: C.taxRate, pct: C.depositPct };
-}
-function estimate() {
-  const wrap = $('est-wrap');
-  if (kind() !== 'clothing') { wrap.style.display = 'none'; return; }
-  const e = teeEstimate(), f = ful();
-  wrap.style.display = '';
-  $('est').innerHTML = `<div class="line"><span>Cropped bloom tee</span><b>${money(e.price)}</b></div>
-    ${f === 'shipping' ? `<div class="line"><span>Flat shipping</span><b>${money(e.ship)}</b></div>` : ''}
-    <div class="line"><span>Sales tax (${C.taxRate}%)</span><b>${money(e.tax)}</b></div>
-    <div class="line big"><span>Estimated total</span><b>${money(e.total)}</b></div>
-    <div class="line"><span>Deposit after Sky confirms (${C.depositPct}%)</span><b>${money(e.deposit)}</b></div>
-    <div class="note">An estimate — Sky confirms your final quote before anything is charged.${f ? '' : ' Pick a delivery option to include shipping.'}</div>`;
-}
+$('video').addEventListener('change', () => { show('tag-wrap', $('video').checked); });
+const handleOk = v => /^@?[A-Za-z0-9._]{1,30}$/.test(v);
+const handleOf = id => $(id).value.trim().replace(/^@/, '');
 document.querySelectorAll('input[name=kind]').forEach(r => r.addEventListener('change', kindChanged));
 document.querySelectorAll('input[name=ful]').forEach(r => r.addEventListener('change', fulChanged));
 (() => { const t = new URLSearchParams(location.search).get('type'); const el = t && document.getElementById('k-' + t); if (el) { el.checked = true; kindChanged(); } })();
@@ -199,6 +200,7 @@ $('form').addEventListener('submit', async e => {
   flag('f-desc', k !== 'clothing' && !val('desc'));
   if (!f) first = first || 'ful-card';
   if (f === 'dropoff' || f === 'shipping') { flag('f-street', !val('street')); flag('f-city', !val('city')); flag('f-zip', !/^\d{5}$/.test(val('zip'))); }
+  if ($('video').checked) { flag('f-ig', $('tag-ig').checked && !handleOk(val('ig'))); flag('f-tt', $('tag-tt').checked && !handleOk(val('tt'))); }
   flag('f-name', !val('name')); flag('f-email', !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val('email'))); flag('f-phone', val('phone').replace(/\D/g, '').length < 10);
   if (first) { (document.getElementById(first) || $('form')).scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   if (val('website')) { showDone('REQ-XXXX', '#'); return; }                 // honeypot: bots see "success", nothing is saved
@@ -206,6 +208,7 @@ $('form').addEventListener('submit', async e => {
   if (Date.now() - last < 20000) { toast('One moment — your last request just went through'); return; }
 
   const req = { ref: SLP.refCode(), kind: k, name: val('name'), email: val('email'), phone: val('phone'), fulfillment: f || 'digital', desc: '', status: 'new', photo_count: photos.length };
+  if ($('video').checked) { req.video = true; if ($('tag-ig').checked) req.tag_ig = handleOf('ig'); if ($('tag-tt').checked) req.tag_tt = handleOf('tt'); }
   if (f !== 'digital') { req.addr_street = val('street'); req.addr_city = val('city'); req.addr_state = val('state').toUpperCase() || 'TX'; req.addr_zip = val('zip'); }
   if (val('due')) req.due = val('due');
   if (k === 'clothing') {
@@ -213,8 +216,7 @@ $('form').addEventListener('submit', async e => {
     const color = document.querySelector('input[name=tcolor]:checked').value, size = $('tee-size').value;
     req.tee = { style: sid, style_name: st.name, color, size };
     req.size = size; req.colors = color;
-    req.desc = `Cropped bloom tee — ${st.name}, ${color}, size ${size}` + (val('desc') ? '\n' + val('desc') : '');
-    const est = teeEstimate(); req.est = { price: est.price, ship: est.ship, tax: est.tax, deposit: est.deposit, balance: est.balance, total: est.total, rate: C.taxRate, pct: C.depositPct };
+    req.desc = `Cropped bloom tee (Comfort Colors 3023CL) — ${st.name}, ${color}, size ${size}` + (val('desc') ? '\n' + val('desc') : '');
   } else {
     req.desc = val('desc'); if (val('size')) req.size = val('size'); if (val('colors')) req.colors = val('colors'); if (val('budget')) req.budget = val('budget');
   }
@@ -232,6 +234,7 @@ $('form').addEventListener('submit', async e => {
 });
 function showDone(ref, link, req, failed) {
   $('form').style.display = 'none'; $('preview-banner').style.display = Store.mode === 'cloud' ? 'none' : 'block'; $('done').style.display = '';
+  $('d-emailnote').textContent = (req && SLP.Mail.on()) ? ' at ' + req.email : ' if you tap “email it to myself”';
   $('d-ref').textContent = ref; $('d-rw').textContent = C.replyWindow; $('d-link').textContent = link; $('d-open').href = link;
   const em = req ? req.email : '';
   $('d-mail').href = 'mailto:' + encodeURIComponent(em) + '?subject=' + encodeURIComponent('My byskylane request ' + ref) + '&body=' + encodeURIComponent('Here is my private link for request ' + ref + ':\n' + link);
