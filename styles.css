@@ -173,10 +173,36 @@ footer a { color: var(--cream); }
 
 .choice label img.ex { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 10px; margin: 0 0 8px; background: var(--line); }
 
-.selwrap { position: relative; }
-.selwrap .dot { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--navy); pointer-events: none; visibility: hidden; }
-.selwrap .dot + select { padding-left: 40px; }
-.stylepreview { display: flex; gap: 14px; align-items: center; margin-top: 10px; }
-.stylepreview img.ex { width: 150px; height: 150px; object-fit: cover; border-radius: 14px; background: var(--line); flex: none; }
-.stylepreview p { margin: 0; font-size: 13px; color: var(--slate); }
-@media (max-width: 560px) { .stylepreview { flex-direction: column; align-items: flex-start; } .stylepreview img.ex { width: 100%; height: auto; aspect-ratio: 1 / 1; } }
+.styletiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.styletiles input { position: absolute; opacity: 0; pointer-events: none; }
+.styletiles label { text-transform: none; letter-spacing: 0; display: block; margin: 0; background: #fff; border: 2px solid var(--line); border-radius: 16px; overflow: hidden; cursor: pointer; text-align: center; font-size: 14px; font-weight: 700; color: var(--navy); }
+.styletiles label img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; background: var(--line); }
+.styletiles label span { display: block; padding: 10px 6px; }
+.styletiles input:checked + label { border-color: var(--navy); }
+.styletiles input:checked + label span { background: var(--navy); color: var(--cream); }
+.styletiles input:focus-visible + label { outline: 3px solid var(--slate); }
+.stylenote { margin: 10px 0 0; font-size: 14px; color: var(--navy); font-weight: 600; min-height: 0; }
+.stylenote:empty { display: none; }
+.dd { position: relative; }
+.dd-btn { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; font: inherit; font-weight: 500; color: var(--navy); background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 11px 14px; cursor: pointer; }
+.dd-btn.placeholder .dd-label { color: var(--slate); }
+.dd-btn:focus-visible, .dd-btn[aria-expanded=true] { outline: none; border-color: var(--navy); }
+.dd-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dd-caret { width: 8px; height: 8px; border-right: 2px solid var(--navy); border-bottom: 2px solid var(--navy); transform: rotate(45deg) translateY(-2px); flex: none; }
+.dd .dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--navy); flex: none; display: inline-block; }
+.dd .dot[data-none] { border-style: dashed; border-color: var(--line); }
+.dd-list { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 6px); margin: 0; padding: 6px; list-style: none; max-height: 280px; overflow-y: auto; background: #fff; border: 2px solid var(--navy); border-radius: 14px; box-shadow: 0 10px 24px rgba(24, 34, 65, .18); }
+.dd-list[hidden] { display: none; }
+.dd-list li { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--navy); }
+.dd-list li.act, .dd-list li:hover { background: var(--cream); }
+.dd-list li.sel { background: var(--navy); color: var(--cream); }
+.dd-list li.sel .dot { border-color: var(--cream); }
+.dd-list li.off { opacity: .35; cursor: not-allowed; }
+.field.bad .dd-btn { border-color: var(--red); }
+
+.tee-item + .tee-item { border-top: 2px dashed var(--line); margin-top: 22px; padding-top: 22px; }
+.tee-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.tee-title { margin: 0; font-family: 'Archivo Black', sans-serif; font-size: 16px; text-transform: uppercase; color: var(--navy); }
+.linkbtn { background: none; border: 0; padding: 0; font: inherit; font-size: 13px; font-weight: 700; color: var(--slate); text-decoration: underline; cursor: pointer; }
+.addtee { width: 100%; font: inherit; font-weight: 800; font-size: 14px; color: var(--navy); background: #fff; border: 2px dashed var(--navy); border-radius: 14px; padding: 12px; cursor: pointer; }
+.addtee:disabled { opacity: .5; cursor: not-allowed; }

@@ -19,7 +19,7 @@ service cloud.firestore {
       let d = request.resource.data;
       return d.keys().hasOnly(['ref','created_at','kind','name','email','phone','fulfillment',
                                'addr_street','addr_city','addr_state','addr_zip','desc','size','colors',
-                               'due','budget','tee','video','tag_ig','tag_tt','photo_count','status'])
+                               'due','budget','tee','tee_count','video','tag_ig','tag_tt','photo_count','status'])
         && d.keys().hasAll(['ref','created_at','kind','name','email','phone','fulfillment','desc','status','photo_count'])
         && d.created_at == request.time
         && d.status == 'new'
@@ -45,6 +45,7 @@ service cloud.firestore {
               && (!('color2' in d.tee) || (d.tee.color2 is string && d.tee.color2.size() <= 40))
               && (!('cropped' in d.tee) || d.tee.cropped is bool)
               && d.tee['size'] is string && d.tee['size'].size() <= 10))
+        && (!('tee_count' in d) || (d.tee_count is int && d.tee_count >= 1 && d.tee_count <= 5))
         && (!('video' in d)  || d.video == true)
         && (!('tag_ig' in d) || (d.tag_ig is string && d.tag_ig.matches('[A-Za-z0-9._]{1,30}')))
         && (!('tag_tt' in d) || (d.tag_tt is string && d.tag_tt.matches('[A-Za-z0-9._]{1,30}')))
