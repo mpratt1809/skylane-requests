@@ -30,14 +30,15 @@ function stepIndex(r) {
     case 'quoted': return 2;
     case 'deposit_paid': return 3;
     case 'in_progress': case 'converted': return 4;
-    case 'ready': return 5;
+    case 'ready': case 'shipped': return 5;
     case 'done': return 6;
     default: return 1;
   }
 }
 function track(r) {
   const n = stepIndex(r);
-  return `<div class="track six">${STEPS.map((s, i) => `<div class="${i < n ? 'done' : i === n ? 'now' : ''}">${s}</div>`).join('')}</div>`;
+  const lab = i => i === 4 && r.status === 'shipped' ? 'shipped' : i === 5 && r.status === 'done' ? 'delivered' : STEPS[i];
+  return `<div class="track six">${STEPS.map((s, i) => `<div class="${i < n ? 'done' : i === n ? 'now' : ''}">${lab(i)}</div>`).join('')}</div>`;
 }
 function payBox(r, q) {
   const handles = [C.venmo && `Venmo <b>${esc(C.venmo)}</b>`, C.zelle && `Zelle <b>${esc(C.zelle)}</b>`].filter(Boolean).join(' &nbsp;·&nbsp; ');
@@ -52,10 +53,11 @@ function payBox(r, q) {
     <p class="small muted" style="margin-top:10px">If Sky can’t complete your piece, you’ll be refunded.</p></div>`;
 }
 function readyText(r, f, q) {
-  const bal = q && q.balance > 0 ? ` The remaining balance of <b>${money(q.balance)}</b> is due ${f.when}.` : '';
-  if (r.fulfillment === 'shipping') return `<b>Your piece has shipped!</b>${r.tracking ? ` Tracking: <b>${esc(r.tracking)}</b>.` : ''}${bal}`;
+  const bal = q && q.balance > 0 && r.fulfillment !== 'shipping' ? ` The remaining balance of <b>${money(q.balance)}</b> is due ${f.when}.` : '';
+  if (r.status === 'shipped') return `<b>Your piece has shipped!</b>${r.tracking ? ` Tracking: <b>${esc(r.tracking)}</b>.` : ''}`;
+  if (r.fulfillment === 'shipping') return `<b>Your piece is finished!</b> It will ship soon, and we’ll email you the tracking number.`;
   if (r.fulfillment === 'digital') return `<b>Your files are ready!</b> Sky is sending them to your email.${bal}`;
-  return `<b>Your piece is ready!</b> Sky will be in touch to set up your delivery.${bal}`;
+  return `<b>Your piece is ready!</b> ${r.deliver_date ? `Sky plans to deliver it on <b>${esc(fmtDay(r.deliver_date))}</b>.` : 'Sky will be in touch to set up your delivery.'}${bal}`;
 }
 
 const dot = hex => hex ? `<i class="rdot" style="background:${esc(hex)}"></i>` : '';
@@ -96,14 +98,14 @@ function render(r) {
     h += track(r);
     if (r.status === 'new') h += `<div class="soft"><b>We’ve got it.</b> Sky is reviewing your request and will email you a quote within ${esc(C.replyWindow)}.</div>`;
     if (r.status === 'deposit_paid') h += `<div class="soft"><b>${q && q.full ? 'Payment received — thank you!' : 'Deposit received — thank you!'}</b> Your piece is in Sky’s queue. We’ll email you when she starts and when it’s ready.${q && q.balance > 0 ? ` The balance is due ${f.when}.` : ''}</div>`;
-    if (r.status === 'in_progress' || r.status === 'converted') h += `<div class="soft"><b>Sky is working on your piece.</b> We’ll email you the moment it’s ready${r.quote_due ? ` — her target date is ${esc(fmtDay(r.quote_due))}` : ''}.</div>`;
-    if (r.status === 'ready') h += `<div class="soft">${readyText(r, f, q)}</div>`;
-    if (r.status === 'done') h += `<div class="soft"><b>All done — thank you for supporting byskylane!</b></div>`;
+    if (r.status === 'in_progress' || r.status === 'converted') h += `<div class="soft"><b>Payment received — thank you!</b> Sky is working on your piece. We’ll email you the moment it’s ready${r.quote_due ? ` — her target date is ${esc(fmtDay(r.quote_due))}` : ''}.</div>`;
+    if (r.status === 'ready' || r.status === 'shipped') h += `<div class="soft">${readyText(r, f, q)}</div>`;
+    if (r.status === 'done') h += `<div class="soft"><b>Delivered — thank you for supporting byskylane!</b></div>`;
   }
   h += receipt(r, f, q) + (r.status !== 'declined' && r.quote_note && hasQ ? `<div class="soft" style="margin-bottom:1rem"><b>A note from Sky</b><p style="margin:.4rem 0 0;white-space:pre-wrap">${esc(r.quote_note)}</p></div>` : '') + (r.status === 'quoted' ? payBox(r, q) : '') + `
     <p class="small muted">Need to change something? Email <a href="mailto:${esc(C.email)}">${esc(C.email)}</a> with your code <b>${esc(r.ref)}</b>.</p>`;
   $('main').innerHTML = h;
-  const cl = $('claim'); if (cl) cl.onclick = async () => { cl.disabled = true; try { await Store.claim(r.id, $('cm').value); toast('Thanks — Sky will look for it'); } catch (e) { cl.disabled = false; toast('Couldn’t send that — please email Sky instead'); } };
+  const cl = $('claim'); if (cl) cl.onclick = async () => { cl.disabled = true; try { await Store.claim(r.id, $('cm').value, r); toast('Thanks — Sky will look for it'); } catch (e) { cl.disabled = false; toast('Couldn’t send that — please email Sky instead'); } };
 }
 function start() {
   if (!id) { $('main').innerHTML = '<h1>request not found</h1><p class="muted" style="margin:.7rem 0">Use the private link you were given when you sent your request.</p><a class="btn primary" href="request.html">start a request</a>'; return; }

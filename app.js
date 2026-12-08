@@ -100,12 +100,19 @@
       const push = () => { const r = lsGet()[id]; cb(r ? { id, ...r } : null); };
       push(); window.addEventListener('storage', push); const t = setInterval(push, 4000); return () => { clearInterval(t); window.removeEventListener('storage', push); };
     },
-    async claim(id, method) {
+    async claim(id, method, req) {
       await this.init();
       if (this.mode === 'cloud') {
-        await this.fs.updateDoc(this.fs.doc(this.db, 'requests', id), { claimed_at: this.fs.serverTimestamp(), claimed_method: method }); return;
+        await this.fs.updateDoc(this.fs.doc(this.db, 'requests', id), { claimed_at: this.fs.serverTimestamp(), claimed_method: method });
+      } else {
+        const all = lsGet(); if (all[id]) { all[id].claimed_at = Date.now(); all[id].claimed_method = method; lsSet(all); } window.dispatchEvent(new Event('storage'));
       }
-      const all = lsGet(); if (all[id]) { all[id].claimed_at = Date.now(); all[id].claimed_method = method; lsSet(all); } window.dispatchEvent(new Event('storage'));
+      // Tell Sky so she can check Venmo/Zelle (the claim is saved either way; a failed email never blocks it)
+      if (req && C.notifySky && C.skyEmail) {
+        const ref = req.ref || '', q = req.quote_price != null ? quoteOf(req) : null;
+        Mail.send({ to: C.skyEmail, name: 'Sky', ref, link: C.hubUrl || '', button: 'Open the request inbox', subject: (req.name || 'A customer') + ' says they paid — ' + ref, headline: 'Payment to confirm',
+          message: (req.name || 'A customer') + ' says they sent ' + (q ? money(q.due) + ' ' : '') + 'by ' + method + ' for ' + ref + '.\n\nCheck ' + method + ' for ' + ref + ' in the memo. Once you see it, tap “payment received” on the request to start the order.' }).catch(() => {});
+      }
     }
   };
 

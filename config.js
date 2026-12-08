@@ -26,8 +26,8 @@ window.SLP_CONFIG = {
   hubUrl: 'https://mpratt1809.github.io/skylane/requests.html',
 
   // 3) Payment handles shown on the quote page (QR codes are in /assets).
-  venmo: '',          // e.g. '@your-venmo-handle'  — leave '' to show only the QR
-  zelle: '',          // e.g. 'byskylane@gmail.com' or a phone number
+  venmo: '@sky-beal',          // e.g. '@your-venmo-handle'  — leave '' to show only the QR
+  zelle: 'phone ending in 7598',          // e.g. 'byskylane@gmail.com' or a phone number
 
   // 4) Business details
   email: 'byskylane@gmail.com',
@@ -44,7 +44,6 @@ window.SLP_CONFIG = {
   tee: {
     colors: [
       { name: 'Black',        hex: '#161616' },
-      { name: 'White',        hex: '#f7f5ef' },
       { name: 'Oatmeal',      hex: '#d8ccb4' },
       { name: 'Gray',         hex: '#9a9a9a' },
       { name: 'Railroad Gray',hex: '#6b6e72' },
