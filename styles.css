@@ -172,3 +172,11 @@ footer a { color: var(--cream); }
 .btn.green { background: var(--green); color: #fff; border-color: var(--green); }
 
 .choice label img.ex { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 10px; margin: 0 0 8px; background: var(--line); }
+
+.selwrap { position: relative; }
+.selwrap .dot { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--navy); pointer-events: none; visibility: hidden; }
+.selwrap .dot + select { padding-left: 40px; }
+.stylepreview { display: flex; gap: 14px; align-items: center; margin-top: 10px; }
+.stylepreview img.ex { width: 150px; height: 150px; object-fit: cover; border-radius: 14px; background: var(--line); flex: none; }
+.stylepreview p { margin: 0; font-size: 13px; color: var(--slate); }
+@media (max-width: 560px) { .stylepreview { flex-direction: column; align-items: flex-start; } .stylepreview img.ex { width: 100%; height: auto; aspect-ratio: 1 / 1; } }

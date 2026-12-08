@@ -31,14 +31,21 @@
       <!-- tee builder -->
       <section class="form-card" id="tee-card" style="display:none">
         <h2>build your tee</h2>
-        <div class="field"><span class="lab">bloom style</span><div class="choice" id="tee-style"></div><div class="hint">The photos above are examples of each style. Yours may come out a little differently.</div></div>
-        <div class="field"><span class="lab">first-choice color</span><div class="swatches" id="tee-color"></div></div>
-        <div class="field"><span class="lab">backup color <span class="muted small">(in case your first choice is out of stock)</span></span><div class="swatches" id="tee-color2"></div>
-          <div class="hint">Colors depend on what’s in stock. Sky will reach out if neither is available.</div></div>
+        <div class="field" id="f-tstyle"><label for="tee-style-sel">bloom style</label>
+          <select id="tee-style-sel"></select><div class="err">Choose a bloom style.</div>
+          <div class="stylepreview" id="tee-style-prev" style="display:none"></div>
+          <div class="hint">The photo is an example of each style. Yours may come out a little differently.</div></div>
+        <div class="row">
+          <div class="field" id="f-tcolor"><label for="tee-color-sel">first-choice color</label>
+            <div class="selwrap"><i class="dot" id="tc-dot"></i><select id="tee-color-sel"></select></div><div class="err">Choose a color.</div></div>
+          <div class="field"><label for="tee-color2-sel">backup color</label>
+            <div class="selwrap"><i class="dot" id="tc2-dot"></i><select id="tee-color2-sel"></select></div></div>
+        </div>
+        <div class="hint" style="margin:-4px 0 14px;font-size:12px;color:var(--slate)">Colors depend on what’s in stock. Your backup color is used if your first choice is sold out. Otherwise Sky will reach out.</div>
         <label class="check" for="tee-crop" style="margin-bottom:14px"><input type="checkbox" id="tee-crop" checked/><span><b>Crop it by hand</b><small>Sky crops the tee by hand, so it will not have a hem. Untick for a regular full-length, hemmed tee.</small></span></label>
         <div class="field" style="max-width:220px"><label for="tee-size">size</label><select id="tee-size"></select>
           <div class="hint">One tee per request — need another? Send a second request.</div></div>
-        <div class="field" id="tee-note-wrap"><label for="tee-note">notes / comments <span class="muted small">(optional)</span></label><textarea id="tee-note" maxlength="1500" placeholder="Anything to clarify, like where you’d like the bloom placed, who it’s for, or colors for the bloom."></textarea></div>
+        <div class="field" id="tee-note-wrap"><label for="tee-note">notes / comments <span class="muted small">(optional)</span></label><textarea id="tee-note" maxlength="1500" placeholder="Anything to clarify, like where you’d like the bloom placed."></textarea></div>
         <details class="sizing"><summary>shirt details &amp; sizing</summary>
           <ul id="tee-details"></ul>
           <table class="sizechart"><thead id="tee-chart-head"></thead><tbody id="tee-chart"></tbody></table>
@@ -143,14 +150,25 @@ Store.init().then(() => { if (Store.mode !== 'cloud') $('preview-banner').style.
 
 const tee = C.tee;
 window.imgFallback = img => { const exts = ['jpg', 'jpeg', 'png', 'webp', 'JPG', 'PNG']; const base = img.getAttribute('src').replace(/\.[A-Za-z]+$/, ''); const i = +(img.dataset.n || 0); if (i < exts.length) { img.dataset.n = i + 1; img.src = base + '.' + exts[i]; } else img.remove(); };
-$('tee-style').innerHTML = tee.styles.map((x, i) => `<div><input type="radio" name="tstyle" id="ts-${x.id}" value="${x.id}" ${i === 0 ? 'checked' : ''}><label for="ts-${x.id}">${x.img ? `<img class="ex" src="${esc(x.img)}" alt="Example of the ${esc(x.name)} style" loading="lazy" onerror="imgFallback(this)">` : ''}${esc(x.name)}<small>${esc(x.note)}</small></label></div>`).join('');
-$('tee-color').innerHTML = tee.colors.map((c, i) => `<div><input type="radio" name="tcolor" id="tc-${i}" value="${esc(c.name)}" ${i === 0 ? 'checked' : ''}><label for="tc-${i}"><i style="background:${esc(c.hex)}"></i>${esc(c.name)}</label></div>`).join('');
-$('tee-color2').innerHTML = `<div><input type="radio" name="tcolor2" id="tc2-none" value="" checked><label for="tc2-none">no backup, contact me first</label></div>` + tee.colors.map((c, i) => `<div><input type="radio" name="tcolor2" id="tc2-${i}" value="${esc(c.name)}"><label for="tc2-${i}"><i style="background:${esc(c.hex)}"></i>${esc(c.name)}</label></div>`).join('');
-function syncColor2() {
-  const first = document.querySelector('input[name=tcolor]:checked').value;
-  document.querySelectorAll('input[name=tcolor2]').forEach(r => { const same = r.value && r.value === first; r.disabled = same; r.parentElement.style.opacity = same ? .35 : 1; if (same && r.checked) $('tc2-none').checked = true; });
+$('tee-style-sel').innerHTML = '<option value="">Select one…</option>' + tee.styles.map(x => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
+$('tee-style-sel').addEventListener('change', () => {
+  const st = tee.styles.find(s => s.id === $('tee-style-sel').value), box = $('tee-style-prev');
+  if (!st) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  box.innerHTML = (st.img ? `<img class="ex" src="${esc(st.img)}" alt="Example of the ${esc(st.name)} style" onerror="imgFallback(this)">` : '') + `<p>${esc(st.note)}</p>`;
+  box.style.display = ''; $('f-tstyle').classList.remove('bad');
+});
+const colorOf = n => (tee.colors.find(c => c.name === n) || {}).hex || 'transparent';
+$('tee-color-sel').innerHTML = '<option value="">Select a color…</option>' + tee.colors.map(c => `<option>${esc(c.name)}</option>`).join('');
+$('tee-color2-sel').innerHTML = '<option value="">No backup, contact me first</option>' + tee.colors.map(c => `<option>${esc(c.name)}</option>`).join('');
+function syncColors() {
+  const first = $('tee-color-sel').value;
+  if ($('tee-color2-sel').value === first) $('tee-color2-sel').value = '';
+  [...$('tee-color2-sel').options].forEach(o => { o.disabled = !!o.value && o.value === first; });
+  $('tc-dot').style.background = colorOf(first); $('tc-dot').style.visibility = first ? 'visible' : 'hidden';
+  const sec = $('tee-color2-sel').value; $('tc2-dot').style.background = colorOf(sec); $('tc2-dot').style.visibility = sec ? 'visible' : 'hidden';
+  if (first) $('f-tcolor').classList.remove('bad');
 }
-document.querySelectorAll('input[name=tcolor]').forEach(r => r.addEventListener('change', syncColor2)); syncColor2();
+$('tee-color-sel').addEventListener('change', syncColors); $('tee-color2-sel').addEventListener('change', syncColors); syncColors();
 $('tee-size').innerHTML = tee.sizes.map(x => `<option>${esc(x)}</option>`).join('');
 $('tee-details').innerHTML = tee.details.map(x => `<li>${esc(x)}</li>`).join('');
 const hasLen = tee.sizeChart.some(x => x.length);
@@ -212,6 +230,7 @@ $('form').addEventListener('submit', async e => {
   $('err-kind').style.display = k ? 'none' : 'block'; $('err-ful').style.display = f ? 'none' : 'block';
   if (!k) { $('kind-choice').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   flag('f-desc', k !== 'clothing' && !val('desc'));
+  if (k === 'clothing') { flag('f-tstyle', !$('tee-style-sel').value); flag('f-tcolor', !$('tee-color-sel').value); }
   if (!f) first = first || 'ful-card';
   if (f === 'dropoff' || f === 'shipping') { flag('f-street', !val('street')); flag('f-city', !val('city')); flag('f-zip', !/^\d{5}$/.test(val('zip'))); }
   if ($('video').checked) { flag('f-ig', $('tag-ig').checked && !handleOk(val('ig'))); flag('f-tt', $('tag-tt').checked && !handleOk(val('tt'))); }
@@ -226,9 +245,9 @@ $('form').addEventListener('submit', async e => {
   if (f !== 'digital') { req.addr_street = val('street'); req.addr_city = val('city'); req.addr_state = val('state').toUpperCase() || 'TX'; req.addr_zip = val('zip'); }
   if (val('due')) req.due = val('due');
   if (k === 'clothing') {
-    const sid = document.querySelector('input[name=tstyle]:checked').value, st = tee.styles.find(s => s.id === sid);
-    const color = document.querySelector('input[name=tcolor]:checked').value, size = $('tee-size').value;
-    const color2 = document.querySelector('input[name=tcolor2]:checked').value, cropped = $('tee-crop').checked;
+    const sid = $('tee-style-sel').value, st = tee.styles.find(s => s.id === sid);
+    const color = $('tee-color-sel').value, size = $('tee-size').value;
+    const color2 = $('tee-color2-sel').value, cropped = $('tee-crop').checked;
     req.tee = { style: sid, style_name: st.name, color, size, cropped };
     if (color2 && color2 !== color) req.tee.color2 = color2;
     req.size = size; req.colors = req.tee.color2 ? `${color} (backup: ${color2})` : color;
