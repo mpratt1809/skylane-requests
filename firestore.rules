@@ -39,10 +39,11 @@ service cloud.firestore {
         && (!('colors' in d) || (d.colors is string && d.colors.size() <= 120))
         && (!('budget' in d) || (d.budget is string && d.budget.size() <= 40))
         && (!('due' in d)    || (d.due is string && d.due.size() == 10))
-        && (!('tee' in d) || (d.tee is map && d.tee.keys().hasOnly(['style','style_name','color','color2','size'])
+        && (!('tee' in d) || (d.tee is map && d.tee.keys().hasOnly(['style','style_name','color','color2','size','cropped'])
               && d.tee.style is string && d.tee.style.size() <= 20 && d.tee.style_name is string && d.tee.style_name.size() <= 40
               && d.tee.color is string && d.tee.color.size() <= 40
               && (!('color2' in d.tee) || (d.tee.color2 is string && d.tee.color2.size() <= 40))
+              && (!('cropped' in d.tee) || d.tee.cropped is bool)
               && d.tee['size'] is string && d.tee['size'].size() <= 10))
         && (!('video' in d)  || d.video == true)
         && (!('tag_ig' in d) || (d.tag_ig is string && d.tag_ig.matches('[A-Za-z0-9._]{1,30}')))

@@ -20,9 +20,9 @@
       <section class="form-card">
         <h2>1 · what are you after?</h2>
         <div class="choice" id="kind-choice" role="radiogroup" aria-label="Type of request">
-          <div><input type="radio" name="kind" id="k-print" value="print"><label for="k-print">Custom print<small>made to your size</small></label></div>
+          <div><input type="radio" name="kind" id="k-print" value="print"><label for="k-print">Custom digital print<small>made to your size</small></label></div>
           <div><input type="radio" name="kind" id="k-painting" value="painting"><label for="k-painting">Custom painting<small>an original piece</small></label></div>
-          <div><input type="radio" name="kind" id="k-clothing" value="clothing"><label for="k-clothing">Cropped bloom tee<small>pick style, color, size</small></label></div>
+          <div><input type="radio" name="kind" id="k-clothing" value="clothing"><label for="k-clothing">Bloom tee<small>pick style, color, size</small></label></div>
           <div><input type="radio" name="kind" id="k-other" value="other"><label for="k-other">Something else<small>tell us about it</small></label></div>
         </div>
         <div class="err" id="err-kind" style="display:none;margin-top:8px">Choose one to continue.</div>
@@ -34,19 +34,19 @@
         <div class="field"><span class="lab">bloom style</span><div class="choice" id="tee-style"></div></div>
         <div class="field"><span class="lab">first-choice color</span><div class="swatches" id="tee-color"></div></div>
         <div class="field"><span class="lab">backup color <span class="muted small">(in case your first choice is out of stock)</span></span><div class="swatches" id="tee-color2"></div>
-          <div class="hint">Colors depend on what’s in stock. Don’t see one you want? Add it in the note below.</div></div>
+          <div class="hint">Colors depend on what’s in stock. Sky will reach out if neither is available.</div></div>
+        <label class="check" for="tee-crop" style="margin-bottom:14px"><input type="checkbox" id="tee-crop" checked/><span><b>Crop it by hand</b><small>Sky crops the tee by hand, so it will not have a hem. Untick for a regular full-length, hemmed tee.</small></span></label>
         <div class="field" style="max-width:220px"><label for="tee-size">size</label><select id="tee-size"></select>
           <div class="hint">One tee per request — need another? Send a second request.</div></div>
         <details class="sizing" open><summary>shirt details &amp; sizing</summary>
           <ul id="tee-details"></ul>
           <table class="sizechart"><thead><tr><th>size</th><th>chest (in)</th></tr></thead><tbody id="tee-chart"></tbody></table>
-          <p class="small muted" id="tee-sizenote" style="margin-top:8px"></p>
         </details>
       </section>
 
       <!-- details -->
       <section class="form-card" id="details-card" style="display:none">
-        <h2>2 · the details</h2>
+        <h2><span class="stepn">2</span> · the details</h2>
         <div class="field" id="f-desc"><label for="desc" id="desc-label">what do you have in mind?</label>
           <textarea id="desc" maxlength="2500" placeholder="Who or what is it for? Colors, mood, anything that matters to you."></textarea>
           <div class="err">Tell us a little about what you want.</div></div>
@@ -78,9 +78,9 @@
 
       <!-- delivery -->
       <section class="form-card" id="ful-card" style="display:none">
-        <h2>3 · getting it to you</h2>
+        <h2><span class="stepn">3</span> · getting it to you</h2>
         <div class="choice" id="ful-choice" role="radiogroup" aria-label="Delivery">
-          <div><input type="radio" name="ful" id="f-dropoff" value="dropoff"><label for="f-dropoff">Local drop-off<small>Austin area · Sky confirms</small></label></div>
+          <div><input type="radio" name="ful" id="f-dropoff" value="dropoff"><label for="f-dropoff">Artist delivery<small>Austin area · a delivery fee based on your address is added to your quote</small></label></div>
           <div><input type="radio" name="ful" id="f-shipping" value="shipping"><label for="f-shipping">Shipping<small>mailed to you</small></label></div>
           <div id="ful-digital-wrap"><input type="radio" name="ful" id="f-digital" value="digital"><label for="f-digital">Digital<small>file sent by email</small></label></div>
         </div>
@@ -99,7 +99,7 @@
 
       <!-- contact -->
       <section class="form-card" id="contact-card" style="display:none">
-        <h2>4 · how do we reach you?</h2>
+        <h2><span class="stepn">4</span> · how do we reach you?</h2>
         <div class="field" id="f-name"><label for="name">name</label><input id="name" autocomplete="name" maxlength="100"/><div class="err">Add your name.</div></div>
         <div class="row">
           <div class="field" id="f-email"><label for="email">email</label><input id="email" type="email" autocomplete="email" maxlength="200"/><div class="err">Add a valid email.</div></div>
@@ -140,7 +140,7 @@ $('rw').textContent = C.replyWindow; $('vfee').textContent = '+$' + Number(C.vid
 Store.init().then(() => { if (Store.mode !== 'cloud') $('preview-banner').style.display = 'block'; });
 
 const tee = C.tee;
-$('tee-style').innerHTML = tee.styles.map((x, i) => `<div><input type="radio" name="tstyle" id="ts-${x.id}" value="${x.id}" ${i === 0 ? 'checked' : ''}><label for="ts-${x.id}">${esc(x.name)}<small>${esc(x.note)}</small></label></div>`).join('');
+$('tee-style').innerHTML = tee.styles.map((x, i) => `<div><input type="radio" name="tstyle" id="ts-${x.id}" value="${x.id}" ${i === 0 ? 'checked' : ''}><label for="ts-${x.id}">${x.img ? `<img class="ex" src="${esc(x.img)}" alt="Example of the ${esc(x.name)} style" loading="lazy" onerror="this.remove()">` : ''}${esc(x.name)}<small>${esc(x.note)}</small></label></div>`).join('');
 $('tee-color').innerHTML = tee.colors.map((c, i) => `<div><input type="radio" name="tcolor" id="tc-${i}" value="${esc(c.name)}" ${i === 0 ? 'checked' : ''}><label for="tc-${i}"><i style="background:${esc(c.hex)}"></i>${esc(c.name)}</label></div>`).join('');
 $('tee-color2').innerHTML = `<div><input type="radio" name="tcolor2" id="tc2-none" value="" checked><label for="tc2-none">no backup, contact me first</label></div>` + tee.colors.map((c, i) => `<div><input type="radio" name="tcolor2" id="tc2-${i}" value="${esc(c.name)}"><label for="tc2-${i}"><i style="background:${esc(c.hex)}"></i>${esc(c.name)}</label></div>`).join('');
 function syncColor2() {
@@ -151,7 +151,6 @@ document.querySelectorAll('input[name=tcolor]').forEach(r => r.addEventListener(
 $('tee-size').innerHTML = tee.sizes.map(x => `<option>${esc(x)}</option>`).join('');
 $('tee-details').innerHTML = tee.details.map(x => `<li>${esc(x)}</li>`).join('');
 $('tee-chart').innerHTML = tee.sizeChart.map(x => `<tr><td><b>${esc(x.size)}</b></td><td>${esc(x.chest)}</td></tr>`).join('');
-$('tee-sizenote').textContent = tee.sizeNote || '';
 
 let photos = [];
 const val = id => $(id).value.trim();
@@ -162,10 +161,11 @@ function show(id, on) { $(id).style.display = on ? '' : 'none'; }
 function kindChanged() {
   const k = kind(); if (!k) return;
   const isTee = k === 'clothing';
-  show('tee-card', isTee); show('details-card', true); show('extras-card', true); show('ful-card', true); show('contact-card', true); show('submit-wrap', true);
+  show('tee-card', isTee); show('details-card', !isTee); show('extras-card', true); show('ful-card', true); show('contact-card', true); show('submit-wrap', true);
   show('size-row', !isTee); show('f-budget', !isTee);
-  $('desc-label').textContent = isTee ? 'anything else we should know? (optional)' : 'what do you have in mind?';
-  $('desc').placeholder = isTee ? 'Placement ideas, colors of the bloom, who it’s for…' : 'Who or what is it for? Colors, mood, anything that matters to you.';
+  $('desc-label').textContent = 'what do you have in mind?';
+  $('desc').placeholder = 'Who or what is it for? Colors, mood, anything that matters to you.';
+  { const steps = [...document.querySelectorAll('.stepn')].filter(n => n.closest('section').style.display !== 'none'); steps.forEach((n, i) => n.textContent = i + 2); }
   // digital only makes sense for prints / other
   const digitalOk = k === 'print' || k === 'other';
   show('ful-digital-wrap', digitalOk); if (!digitalOk && ful() === 'digital') document.getElementById('f-digital').checked = false;
@@ -173,7 +173,7 @@ function kindChanged() {
 }
 function fulChanged() {
   const f = ful(); show('addr', f === 'dropoff' || f === 'shipping');
-  $('street-label').textContent = f === 'shipping' ? 'ship-to street address' : 'drop-off street address';
+  $('street-label').textContent = f === 'shipping' ? 'ship-to street address' : 'delivery street address';
 }
 $('video').addEventListener('change', () => { show('tag-wrap', $('video').checked); });
 const handleOk = v => /^@?[A-Za-z0-9._]{1,30}$/.test(v);
@@ -222,11 +222,11 @@ $('form').addEventListener('submit', async e => {
   if (k === 'clothing') {
     const sid = document.querySelector('input[name=tstyle]:checked').value, st = tee.styles.find(s => s.id === sid);
     const color = document.querySelector('input[name=tcolor]:checked').value, size = $('tee-size').value;
-    const color2 = document.querySelector('input[name=tcolor2]:checked').value;
-    req.tee = { style: sid, style_name: st.name, color, size };
+    const color2 = document.querySelector('input[name=tcolor2]:checked').value, cropped = $('tee-crop').checked;
+    req.tee = { style: sid, style_name: st.name, color, size, cropped };
     if (color2 && color2 !== color) req.tee.color2 = color2;
     req.size = size; req.colors = req.tee.color2 ? `${color} (backup: ${color2})` : color;
-    req.desc = `Cropped bloom tee (Goodfellow Every Wear, hand-cropped) — ${st.name}, ${color}${req.tee.color2 ? `, backup ${color2}` : ', no backup color'}, size ${size}` + (val('desc') ? '\n' + val('desc') : '');
+    req.desc = `Bloom tee (Goodfellow Every Wear, 100% cotton) — ${st.name}, ${color}${req.tee.color2 ? `, backup ${color2}` : ', no backup color'}, size ${size}` + (cropped ? ', cropped by hand (no hem)' : ', not cropped (regular hemmed tee)');
   } else {
     req.desc = val('desc'); if (val('size')) req.size = val('size'); if (val('colors')) req.colors = val('colors'); if (val('budget')) req.budget = val('budget');
   }

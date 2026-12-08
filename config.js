@@ -58,17 +58,16 @@ window.SLP_CONFIG = {
       { name: 'Red Velvet',   hex: '#8b1e2d' },
       { name: 'Canyon Brown', hex: '#8a5a3c' }
     ],
-    sizes: ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', 'M Tall', 'L Tall', 'XL Tall', '2XL Tall', '3XL Tall'],
+    sizes: ['XS', 'S', 'M', 'L', 'XL', '2XL'],
     styles: [
-      { id: 'single',  name: 'Single bloom',  note: 'One hand-painted bloom, placed where you like.' },
-      { id: 'cluster', name: 'Cluster',       note: 'A small grouping of blooms.' },
-      { id: 'full',    name: 'Full bloom',    note: 'A large, full-coverage bloom design.' }
+      { id: 'single',  name: 'Single bloom',  img: 'assets/bloom-single.jpg',  note: 'One hand-painted bloom, placed where you like.' },
+      { id: 'cluster', name: 'Cluster',       img: 'assets/bloom-cluster.jpg', note: 'A small grouping of blooms.' },
+      { id: 'full',    name: 'Full bloom',    img: 'assets/bloom-full.jpg',    note: 'A large, full-coverage bloom design.' }
     ],
     // Shown on the request form. Chest = body chest the size is made for, in inches (Target men's size chart).
     details: [
-      'Goodfellow & Co men’s Every Wear tee: crew neck, short sleeves, standard men’s fit',
-      'Soft, lightweight jersey knit. The cotton blend can vary a little by color, so ask Sky if fabric matters to you',
-      'Sky crops each tee by hand, so there is no hem and the finished length varies a little from shirt to shirt',
+      'Goodfellow & Co men’s Every Wear tee: 100% cotton, crew neck, short sleeves, standard men’s fit',
+      'Optional: Sky crops the tee by hand, so a cropped tee has no hem and its length varies a little from shirt to shirt',
       'Each bloom is hand-painted by Sky, so no two tees are exactly alike',
       'Colors and sizes depend on what is in stock. If your first choice is sold out, Sky uses your backup color, or checks with you first'
     ],
@@ -78,9 +77,8 @@ window.SLP_CONFIG = {
       { size: 'M',   chest: '38–40' },
       { size: 'L',   chest: '42–44' },
       { size: 'XL',  chest: '46–48' },
-      { size: '2XL', chest: '50–52' },
-      { size: '3XL', chest: '54–56' }
+      { size: '2XL', chest: '50–52' }
     ],
-    sizeNote: 'Chest sizes are Target’s men’s chart, in inches, measured around the body. Tall sizes have the same chest as the regular size. Because Sky crops the length, it is the chest that matters. Between sizes, or want it roomier? Add a note and Sky will help. Wash cold and hang or tumble on low to limit shrinking.'
+    sizeNote: ''
   }
 };

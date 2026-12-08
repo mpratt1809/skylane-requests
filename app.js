@@ -23,11 +23,11 @@
   const quoteOf = r => calc(r.quote_price, r.quote_pct, r.quote_rate, r.quote_ship, r.quote_video, r.quote_full != null ? r.quote_full : isFull(r.quote_price));
 
   const FUL = {
-    dropoff:  { label: 'Local drop-off', when: 'when Sky drops it off' },
+    dropoff:  { label: 'Artist delivery', when: 'when Sky delivers it' },
     shipping: { label: 'Shipping', when: 'before it ships' },
     digital:  { label: 'Digital delivery', when: 'before the files are sent' }
   };
-  const KIND = { print: 'Custom print', painting: 'Custom painting', clothing: 'Cropped bloom tee', other: 'Something else' };
+  const KIND = { print: 'Custom digital print', painting: 'Custom painting', clothing: 'Bloom tee', other: 'Something else' };
 
   let toastTimer;
   function toast(msg) {

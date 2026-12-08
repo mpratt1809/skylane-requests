@@ -55,7 +55,7 @@ function readyText(r, f, q) {
   const bal = q && q.balance > 0 ? ` The remaining balance of <b>${money(q.balance)}</b> is due ${f.when}.` : '';
   if (r.fulfillment === 'shipping') return `<b>Your piece has shipped!</b>${r.tracking ? ` Tracking: <b>${esc(r.tracking)}</b>.` : ''}${bal}`;
   if (r.fulfillment === 'digital') return `<b>Your files are ready!</b> Sky is sending them to your email.${bal}`;
-  return `<b>Your piece is ready!</b> Sky will be in touch to set up your drop-off.${bal}`;
+  return `<b>Your piece is ready!</b> Sky will be in touch to set up your delivery.${bal}`;
 }
 function render(r) {
   const f = FUL[r.fulfillment] || FUL.digital, hasQ = r.quote_price != null;
@@ -68,7 +68,7 @@ function render(r) {
     h += track(r);
     if (r.status === 'new') h += `<div class="soft"><b>We’ve got it.</b> Sky is reviewing your request and will email you a quote within ${esc(C.replyWindow)}.</div>`;
     if (hasQ) {
-      h += `<div class="est" style="margin:1rem 0"><div class="line"><span>Price</span><b>${money(q.price)}</b></div>${q.video ? `<div class="line"><span>Process video</span><b>${money(q.video)}</b></div>` : ''}${q.ship ? `<div class="line"><span>Shipping</span><b>${money(q.ship)}</b></div>` : ''}
+      h += `<div class="est" style="margin:1rem 0"><div class="line"><span>Price</span><b>${money(q.price)}</b></div>${q.video ? `<div class="line"><span>Process video</span><b>${money(q.video)}</b></div>` : ''}${q.ship ? `<div class="line"><span>${r.fulfillment === 'dropoff' ? 'Artist delivery' : 'Shipping'}</span><b>${money(q.ship)}</b></div>` : ''}
         <div class="line"><span>Sales tax (${Number(r.quote_rate) || 0}%)</span><b>${money(q.tax)}</b></div><div class="line big"><span>Total</span><b>${money(q.total)}</b></div>
         <div class="line" style="margin-top:6px"><span>${q.full ? 'Due to get started (paid in full)' : 'Deposit to get started (' + (Number(r.quote_pct) || 0) + '%)'}</span><b>${money(q.due)}</b></div>
         ${q.balance > 0 ? `<div class="line"><span>Balance, ${f.when}</span><b>${money(q.balance)}</b></div>` : ''}
