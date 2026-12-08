@@ -1,0 +1,81 @@
+rules_version = '2';
+// Paste into Firebase console → Firestore Database → Rules (for the NEW requests project only).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Only Sky and Meagan (signed in with Google) can read lists, quote, and manage requests.
+    function isOwner() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          'mpratt1809@gmail.com',
+          'skybealll@gmail.com',
+          'byskylane@gmail.com'
+        ];
+    }
+
+    // A brand-new request from a visitor: right fields, sane sizes, no owner-only fields.
+    function validNew() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['ref','created_at','kind','name','email','phone','fulfillment',
+                               'addr_street','addr_city','addr_state','addr_zip','desc','size','colors',
+                               'due','budget','tee','video','tag_ig','tag_tt','photo_count','status'])
+        && d.keys().hasAll(['ref','created_at','kind','name','email','phone','fulfillment','desc','status','photo_count'])
+        && d.created_at == request.time
+        && d.status == 'new'
+        && d.kind in ['print','painting','clothing','other']
+        && d.fulfillment in ['dropoff','shipping','digital']
+        && d.ref is string && d.ref.size() <= 12
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 100
+        && d.email is string && d.email.size() <= 200 && d.email.matches('.+@.+\\..+')
+        && d.phone is string && d.phone.size() <= 30
+        && d.desc is string && d.desc.size() > 0 && d.desc.size() <= 3000
+        && d.photo_count is int && d.photo_count >= 0 && d.photo_count <= 4
+        && (!('addr_street' in d) || (d.addr_street is string && d.addr_street.size() <= 120))
+        && (!('addr_city' in d)   || (d.addr_city is string && d.addr_city.size() <= 60))
+        && (!('addr_state' in d)  || (d.addr_state is string && d.addr_state.size() <= 2))
+        && (!('addr_zip' in d)    || (d.addr_zip is string && d.addr_zip.size() == 5))
+        && (!('size' in d)   || (d['size'] is string && d['size'].size() <= 80))
+        && (!('colors' in d) || (d.colors is string && d.colors.size() <= 120))
+        && (!('budget' in d) || (d.budget is string && d.budget.size() <= 40))
+        && (!('due' in d)    || (d.due is string && d.due.size() == 10))
+        && (!('tee' in d) || (d.tee is map && d.tee.keys().hasOnly(['style','style_name','color','color2','size'])
+              && d.tee.style is string && d.tee.style.size() <= 20 && d.tee.style_name is string && d.tee.style_name.size() <= 40
+              && d.tee.color is string && d.tee.color.size() <= 40
+              && (!('color2' in d.tee) || (d.tee.color2 is string && d.tee.color2.size() <= 40))
+              && d.tee['size'] is string && d.tee['size'].size() <= 10))
+        && (!('video' in d)  || d.video == true)
+        && (!('tag_ig' in d) || (d.tag_ig is string && d.tag_ig.matches('[A-Za-z0-9._]{1,30}')))
+        && (!('tag_tt' in d) || (d.tag_tt is string && d.tag_tt.matches('[A-Za-z0-9._]{1,30}')))
+        && (!('tag_ig' in d || 'tag_tt' in d) || ('video' in d));
+    }
+
+    match /requests/{id} {
+      // The auto-generated id is long and random, so the link itself is the key.
+      allow get: if true;
+      allow list: if isOwner();
+      allow create: if validNew();
+      allow delete: if isOwner();
+
+      // Owner can change anything. A customer can only say "I sent my payment".
+      allow update: if isOwner()
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claimed_at', 'claimed_method'])
+            && request.resource.data.claimed_method in ['Venmo', 'Zelle']
+            && request.resource.data.claimed_at == request.time
+            && resource.data.status == 'quoted');
+
+      // Reference photos: anyone can add up to 4 to a request that exists; only the owners can read them.
+      match /photos/{pid} {
+        allow create: if pid in ['0','1','2','3']
+          && exists(/databases/$(database)/documents/requests/$(id))
+          && request.resource.data.keys().hasOnly(['data','n'])
+          && request.resource.data.data is string
+          && request.resource.data.data.size() < 800000
+          && request.resource.data.data.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+');
+        allow read, delete: if isOwner();
+      }
+    }
+
+    match /{other=**} { allow read, write: if false; }
+  }
+}

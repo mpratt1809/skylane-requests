@@ -32,12 +32,14 @@
       <section class="form-card" id="tee-card" style="display:none">
         <h2>build your tee</h2>
         <div class="field"><span class="lab">bloom style</span><div class="choice" id="tee-style"></div></div>
-        <div class="field"><span class="lab">color</span><div class="swatches" id="tee-color"></div></div>
+        <div class="field"><span class="lab">first-choice color</span><div class="swatches" id="tee-color"></div></div>
+        <div class="field"><span class="lab">backup color <span class="muted small">(in case your first choice is out of stock)</span></span><div class="swatches" id="tee-color2"></div>
+          <div class="hint">Colors depend on what’s in stock. Don’t see one you want? Add it in the note below.</div></div>
         <div class="field" style="max-width:220px"><label for="tee-size">size</label><select id="tee-size"></select>
           <div class="hint">One tee per request — need another? Send a second request.</div></div>
         <details class="sizing" open><summary>shirt details &amp; sizing</summary>
           <ul id="tee-details"></ul>
-          <table class="sizechart"><thead><tr><th>size</th><th>US women’s</th><th>chest (flat, in)</th></tr></thead><tbody id="tee-chart"></tbody></table>
+          <table class="sizechart"><thead><tr><th>size</th><th>chest (in)</th></tr></thead><tbody id="tee-chart"></tbody></table>
           <p class="small muted" id="tee-sizenote" style="margin-top:8px"></p>
         </details>
       </section>
@@ -140,9 +142,15 @@ Store.init().then(() => { if (Store.mode !== 'cloud') $('preview-banner').style.
 const tee = C.tee;
 $('tee-style').innerHTML = tee.styles.map((x, i) => `<div><input type="radio" name="tstyle" id="ts-${x.id}" value="${x.id}" ${i === 0 ? 'checked' : ''}><label for="ts-${x.id}">${esc(x.name)}<small>${esc(x.note)}</small></label></div>`).join('');
 $('tee-color').innerHTML = tee.colors.map((c, i) => `<div><input type="radio" name="tcolor" id="tc-${i}" value="${esc(c.name)}" ${i === 0 ? 'checked' : ''}><label for="tc-${i}"><i style="background:${esc(c.hex)}"></i>${esc(c.name)}</label></div>`).join('');
+$('tee-color2').innerHTML = `<div><input type="radio" name="tcolor2" id="tc2-none" value="" checked><label for="tc2-none">no backup, contact me first</label></div>` + tee.colors.map((c, i) => `<div><input type="radio" name="tcolor2" id="tc2-${i}" value="${esc(c.name)}"><label for="tc2-${i}"><i style="background:${esc(c.hex)}"></i>${esc(c.name)}</label></div>`).join('');
+function syncColor2() {
+  const first = document.querySelector('input[name=tcolor]:checked').value;
+  document.querySelectorAll('input[name=tcolor2]').forEach(r => { const same = r.value && r.value === first; r.disabled = same; r.parentElement.style.opacity = same ? .35 : 1; if (same && r.checked) $('tc2-none').checked = true; });
+}
+document.querySelectorAll('input[name=tcolor]').forEach(r => r.addEventListener('change', syncColor2)); syncColor2();
 $('tee-size').innerHTML = tee.sizes.map(x => `<option>${esc(x)}</option>`).join('');
 $('tee-details').innerHTML = tee.details.map(x => `<li>${esc(x)}</li>`).join('');
-$('tee-chart').innerHTML = tee.sizeChart.map(x => `<tr><td><b>${esc(x.size)}</b></td><td>${esc(x.us)}</td><td>${esc(x.chest)}</td></tr>`).join('');
+$('tee-chart').innerHTML = tee.sizeChart.map(x => `<tr><td><b>${esc(x.size)}</b></td><td>${esc(x.chest)}</td></tr>`).join('');
 $('tee-sizenote').textContent = tee.sizeNote || '';
 
 let photos = [];
@@ -214,9 +222,11 @@ $('form').addEventListener('submit', async e => {
   if (k === 'clothing') {
     const sid = document.querySelector('input[name=tstyle]:checked').value, st = tee.styles.find(s => s.id === sid);
     const color = document.querySelector('input[name=tcolor]:checked').value, size = $('tee-size').value;
+    const color2 = document.querySelector('input[name=tcolor2]:checked').value;
     req.tee = { style: sid, style_name: st.name, color, size };
-    req.size = size; req.colors = color;
-    req.desc = `Cropped bloom tee (Comfort Colors 3023CL) — ${st.name}, ${color}, size ${size}` + (val('desc') ? '\n' + val('desc') : '');
+    if (color2 && color2 !== color) req.tee.color2 = color2;
+    req.size = size; req.colors = req.tee.color2 ? `${color} (backup: ${color2})` : color;
+    req.desc = `Cropped bloom tee (Goodfellow Every Wear, hand-cropped) — ${st.name}, ${color}${req.tee.color2 ? `, backup ${color2}` : ', no backup color'}, size ${size}` + (val('desc') ? '\n' + val('desc') : '');
   } else {
     req.desc = val('desc'); if (val('size')) req.size = val('size'); if (val('colors')) req.colors = val('colors'); if (val('budget')) req.budget = val('budget');
   }
