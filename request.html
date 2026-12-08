@@ -142,7 +142,7 @@ $('tee-details').innerHTML = tee.details.map(x => `<li>${esc(x)}</li>`).join('')
 const hasLen = tee.sizeChart.some(x => x.length);
 $('tee-chart-head').innerHTML = `<tr><th>size</th><th>chest (in)</th>${hasLen ? '<th>length (in)*</th>' : ''}</tr>`;
 $('tee-chart').innerHTML = tee.sizeChart.map(x => `<tr><td><b>${esc(x.size)}</b></td><td>${esc(x.chest)}</td>${hasLen ? `<td>${esc(x.length || '—')}</td>` : ''}</tr>`).join('');
-$('tee-lennote').textContent = hasLen ? '* Length does not apply if you selected “Crop it by hand”. Sky crops each tee, so the finished length varies.' : '';
+$('tee-lennote').textContent = hasLen ? '* This is the full-length body length. Cropped tees are shorter.' : '';
 
 // A small custom dropdown, so each color can show its swatch while the list is open.
 let ddCount = 0;
@@ -192,10 +192,13 @@ function teeBlock() {
       <div class="field"><span class="lab">backup color</span><div class="dd dd-backup">${DD_HTML}</div><input type="hidden" class="t-backup" value=""></div>
     </div>
     <div class="hint" style="margin:-4px 0 14px;font-size:12px;color:var(--slate)">Colors depend on what’s in stock. Your backup color is used if your first choice is sold out. Otherwise Sky will reach out.</div>
-    <label class="check" for="tcrop-${u}" style="margin-bottom:14px"><input type="checkbox" id="tcrop-${u}" class="t-crop" checked/><span><b>Crop it by hand</b><small>Sky crops the tee by hand, so it will not have a hem. Untick for a regular full-length, hemmed tee.</small></span></label>
+    <div class="field" id="f-tlen-${u}"><span class="lab">shirt length <span class="muted small">(select one)</span></span>
+      <div class="lenopts"><div><input type="radio" name="tlen-${u}" id="tl-${u}-c" value="cropped"><label for="tl-${u}-c">Cropped</label></div><div><input type="radio" name="tlen-${u}" id="tl-${u}-f" value="full"><label for="tl-${u}-f">Full length</label></div></div>
+      <div class="err">Choose cropped or full length.</div></div>
     <div class="field" style="max-width:220px"><label for="tsize-${u}">size</label><select id="tsize-${u}" class="t-size">${tee.sizes.map(x => `<option>${esc(x)}</option>`).join('')}</select></div>
     <div class="field"><label for="tnotes-${u}">notes / comments <span class="muted small">(optional)</span></label><textarea id="tnotes-${u}" class="t-notes" maxlength="300" placeholder="Anything to clarify, like where you’d like the bloom placed."></textarea></div>`;
-  el.querySelectorAll('input[type=radio]').forEach(r => r.addEventListener('change', () => {
+  el.querySelectorAll('.lenopts input').forEach(r => r.addEventListener('change', () => $('f-tlen-' + u).classList.remove('bad')));
+  el.querySelectorAll('.styletiles input[type=radio]').forEach(r => r.addEventListener('change', () => {
     const st = tee.styles.find(s => s.id === r.value); el.querySelector('.stylenote').textContent = st ? st.note : ''; $('f-tstyle-' + u).classList.remove('bad');
   }));
   const first = el.querySelector('.t-first'), backup = el.querySelector('.t-backup'); let ddBackup;
@@ -219,7 +222,7 @@ $('tee-list').appendChild(teeBlock()); teeRefresh();
 function teeData() {
   return [...document.querySelectorAll('.tee-item')].map(el => {
     const r = el.querySelector('input[type=radio]:checked');
-    return { u: el.dataset.u, st: r ? tee.styles.find(s => s.id === r.value) : null, color: el.querySelector('.t-first').value, color2: el.querySelector('.t-backup').value, size: el.querySelector('.t-size').value, cropped: el.querySelector('.t-crop').checked, note: el.querySelector('.t-notes').value.trim() };
+    return { u: el.dataset.u, st: r ? tee.styles.find(s => s.id === r.value) : null, color: el.querySelector('.t-first').value, color2: el.querySelector('.t-backup').value, size: el.querySelector('.t-size').value, cropped: (() => { const l = el.querySelector('input[name^=tlen-]:checked'); return l ? l.value === 'cropped' : null; })(), note: el.querySelector('.t-notes').value.trim() };
   });
 }
 
@@ -277,7 +280,7 @@ $('form').addEventListener('submit', async e => {
   $('err-kind').style.display = k ? 'none' : 'block'; $('err-ful').style.display = f ? 'none' : 'block';
   if (!k) { $('kind-choice').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   flag('f-desc', k !== 'clothing' && !val('desc'));
-  if (k === 'clothing') teeData().forEach(t => { flag('f-tstyle-' + t.u, !t.st); flag('f-tcolor-' + t.u, !t.color); });
+  if (k === 'clothing') teeData().forEach(t => { flag('f-tstyle-' + t.u, !t.st); flag('f-tcolor-' + t.u, !t.color); flag('f-tlen-' + t.u, t.cropped === null); });
   if (!f) first = first || 'ful-card';
   if (f === 'dropoff' || f === 'shipping') { flag('f-street', !val('street')); flag('f-city', !val('city')); flag('f-zip', !/^\d{5}$/.test(val('zip'))); }
   if ($('video').checked) { flag('f-ig', $('tag-ig').checked && !handleOk(val('ig'))); flag('f-tt', $('tag-tt').checked && !handleOk(val('tt'))); }
@@ -294,7 +297,7 @@ $('form').addEventListener('submit', async e => {
   if (k === 'clothing') {
     const items = teeData(), n = items.length, t0 = items[0];
     const two = t => t.color2 && t.color2 !== t.color ? t.color2 : '';
-    const line = t => `${t.st.name}, ${t.color}${two(t) ? `, backup ${two(t)}` : ', no backup color'}, size ${t.size}, ${t.cropped ? 'cropped by hand (no hem)' : 'not cropped (regular hemmed tee)'}`;
+    const line = t => `${t.st.name}, ${t.color}${two(t) ? `, backup ${two(t)}` : ', no backup color'}, size ${t.size}, ${t.cropped ? 'cropped' : 'full length'}`;
     req.tee = { style: t0.st.id, style_name: t0.st.name, color: t0.color, size: t0.size, cropped: t0.cropped };
     if (two(t0)) req.tee.color2 = two(t0);
     req.tee_count = n;

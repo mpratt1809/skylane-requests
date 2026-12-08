@@ -223,3 +223,11 @@ footer a { color: var(--cream); }
 .rcpt .where { font-size: 13px; }
 
 .endcta { text-align: center; margin: 1.6rem 0 .4rem; }
+
+/* shirt length: two big choices */
+.lenopts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 420px; }
+.lenopts input { position: absolute; opacity: 0; pointer-events: none; }
+.lenopts label { display: block; text-align: center; padding: .8rem .6rem; border: 2px solid var(--line); border-radius: 14px; background: var(--card); font-weight: 700; cursor: pointer; font-size: 14px; }
+.lenopts input:checked + label { border-color: var(--navy); background: var(--navy); color: var(--cream); }
+.lenopts input:focus-visible + label { outline: 3px solid var(--slate); outline-offset: 2px; }
+.lenopts > div { position: relative; }
