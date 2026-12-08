@@ -66,10 +66,7 @@ window.SLP_CONFIG = {
     ],
     // Shown on the request form. Chest = body chest the size is made for, in inches (Target men's size chart).
     details: [
-      'Goodfellow & Co men’s Every Wear tee: 100% cotton, crew neck, short sleeves, standard men’s fit',
-      'Optional: Sky crops the tee by hand, so a cropped tee has no hem and its length varies a little from shirt to shirt',
-      'Each bloom is hand-painted by Sky, so no two tees are exactly alike',
-      'Colors and sizes depend on what is in stock. If your first choice is sold out, Sky uses your backup color, or checks with you first'
+      'Goodfellow & Co men’s Every Wear tee: 100% cotton, crew neck, short sleeves, standard men’s fit'
     ],
     sizeChart: [
       { size: 'XS',  chest: '34–35' },

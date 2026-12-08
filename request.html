@@ -31,7 +31,7 @@
       <!-- tee builder -->
       <section class="form-card" id="tee-card" style="display:none">
         <h2>build your tee</h2>
-        <div class="field"><span class="lab">bloom style</span><div class="choice" id="tee-style"></div></div>
+        <div class="field"><span class="lab">bloom style</span><div class="choice" id="tee-style"></div><div class="hint">Each bloom is hand-painted by Sky, so no two tees are exactly alike.</div></div>
         <div class="field"><span class="lab">first-choice color</span><div class="swatches" id="tee-color"></div></div>
         <div class="field"><span class="lab">backup color <span class="muted small">(in case your first choice is out of stock)</span></span><div class="swatches" id="tee-color2"></div>
           <div class="hint">Colors depend on what’s in stock. Sky will reach out if neither is available.</div></div>
@@ -140,7 +140,8 @@ $('rw').textContent = C.replyWindow; $('vfee').textContent = '+$' + Number(C.vid
 Store.init().then(() => { if (Store.mode !== 'cloud') $('preview-banner').style.display = 'block'; });
 
 const tee = C.tee;
-$('tee-style').innerHTML = tee.styles.map((x, i) => `<div><input type="radio" name="tstyle" id="ts-${x.id}" value="${x.id}" ${i === 0 ? 'checked' : ''}><label for="ts-${x.id}">${x.img ? `<img class="ex" src="${esc(x.img)}" alt="Example of the ${esc(x.name)} style" loading="lazy" onerror="this.remove()">` : ''}${esc(x.name)}<small>${esc(x.note)}</small></label></div>`).join('');
+window.imgFallback = img => { const exts = ['jpg', 'jpeg', 'png', 'webp', 'JPG', 'PNG']; const base = img.getAttribute('src').replace(/\.[A-Za-z]+$/, ''); const i = +(img.dataset.n || 0); if (i < exts.length) { img.dataset.n = i + 1; img.src = base + '.' + exts[i]; } else img.remove(); };
+$('tee-style').innerHTML = tee.styles.map((x, i) => `<div><input type="radio" name="tstyle" id="ts-${x.id}" value="${x.id}" ${i === 0 ? 'checked' : ''}><label for="ts-${x.id}">${x.img ? `<img class="ex" src="${esc(x.img)}" alt="Example of the ${esc(x.name)} style" loading="lazy" onerror="imgFallback(this)">` : ''}${esc(x.name)}<small>${esc(x.note)}</small></label></div>`).join('');
 $('tee-color').innerHTML = tee.colors.map((c, i) => `<div><input type="radio" name="tcolor" id="tc-${i}" value="${esc(c.name)}" ${i === 0 ? 'checked' : ''}><label for="tc-${i}"><i style="background:${esc(c.hex)}"></i>${esc(c.name)}</label></div>`).join('');
 $('tee-color2').innerHTML = `<div><input type="radio" name="tcolor2" id="tc2-none" value="" checked><label for="tc2-none">no backup, contact me first</label></div>` + tee.colors.map((c, i) => `<div><input type="radio" name="tcolor2" id="tc2-${i}" value="${esc(c.name)}"><label for="tc2-${i}"><i style="background:${esc(c.hex)}"></i>${esc(c.name)}</label></div>`).join('');
 function syncColor2() {
